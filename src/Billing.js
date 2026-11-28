@@ -199,13 +199,13 @@ function PromoBanner({ promo }) {
       boxShadow: last ? '0 6px 20px rgba(192,57,43,0.30)' : '0 6px 20px rgba(11,106,96,0.25)',
     }}>
       <div style={{ fontSize: 'clamp(19px, 5vw, 26px)', fontWeight: 900, letterSpacing: 0.3, lineHeight: 1.25 }}>
-        NOVEMBER ROSTER, SORTED! 🚀
+        HOLIDAY SEASON ROSTER, SORTED! 🏝️
       </div>
       <div style={{ fontSize: 'clamp(16px, 4.4vw, 21px)', fontWeight: 900, color: '#FFE08A', margin: '8px 0 6px', lineHeight: 1.35 }}>
         {offers.map((o) => `${o.percentOff}% OFF ${o.cycle === 'annual' ? 'ANNUAL' : 'MONTHLY'}`).join(' · ')}
       </div>
       <div style={{ fontSize: 13.5, opacity: 0.95, lineHeight: 1.5 }}>
-        Make holiday duty planning easier with EasyDutyRota.
+        School holidays, year-end leave and your 2027 annual leave plan, all in one place.
       </div>
 
       <div style={{ margin: '14px 0 10px', fontSize: 15, fontWeight: 800, lineHeight: 1.5 }}>
