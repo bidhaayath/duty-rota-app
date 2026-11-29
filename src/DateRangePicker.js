@@ -72,7 +72,8 @@ const CSS = `
 @media (prefers-reduced-motion:reduce){.drp-pop,.drp-back{animation:none!important}}
 `;
 
-export default function DateRangePicker({ range, setRange, isNonOff = () => false, weekStartsOn = 0 }) {
+/* align="right" opens the laptop panel towards the left, for a picker near the right edge. */
+export default function DateRangePicker({ range, setRange, isNonOff = () => false, weekStartsOn = 0, align = "left" }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState({ from: range.from, to: range.to });
   const [picking, setPicking] = useState("start");
@@ -131,7 +132,7 @@ export default function DateRangePicker({ range, setRange, isNonOff = () => fals
       {open && <>
         <div className="drp-back" onClick={close} />
         <div className="drp-pop" role="dialog" aria-label="Choose dates"
-          style={{ position: "absolute", left: 0, top: 52, zIndex: 61, width: 540, padding: 16, boxSizing: "border-box", color: INK,
+          style={{ position: "absolute", ...(align === "right" ? { right: 0 } : { left: 0 }), top: 52, zIndex: 61, width: 540, padding: 16, boxSizing: "border-box", color: INK,
             background: "rgba(255,255,255,0.9)", backdropFilter: "blur(24px) saturate(180%)", WebkitBackdropFilter: "blur(24px) saturate(180%)",
             border: "1px solid #fff", borderRadius: 20, boxShadow: "0 18px 44px rgba(14,58,71,0.2)" }}>
           <div className="drp-grab" style={{ display: "none", width: 40, height: 5, borderRadius: 999, background: "rgba(14,58,71,0.18)", margin: "0 auto 10px" }} />
