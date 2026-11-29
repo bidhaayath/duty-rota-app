@@ -6,7 +6,7 @@ import {
   ChevronLeft, ChevronRight, ChevronUp, ChevronDown, Check, X, Pencil, Coins, Plane, Printer, BarChart3,
   AlertTriangle, ArrowDownAZ, HelpCircle, Search, ArrowLeftRight, MessageCircle, Image,
   User, Briefcase, Eye, RotateCcw, Wand2, FileSpreadsheet, Palette, ImageDown, Home as HomeIcon,
-  Copy, ClipboardPaste, Coffee, Upload, Eraser
+  Copy, ClipboardPaste, Coffee, Upload, Eraser, Download
 } from "lucide-react";
 import supabase from "./supabaseClient";
 import RequestsTab from "./RequestsTab";
@@ -30,6 +30,7 @@ import Dashboard from "./Dashboard";
 import StatsDashboard from "./StatsDashboard";
 import DateRangePicker from "./DateRangePicker";
 import { buildStatsModel } from "./statsModel";
+import { codeCountsFor, datesIn, periodRange, rangeText } from "./staffStats";
 import InviteDialog from "./InviteDialog";
 import StaffAccessCell, { useOrgAccess } from "./StaffAccessCell";
 
@@ -1829,6 +1830,16 @@ export default function DutyRota({ locked = false, features: viewerFeatures = nu
       .dr-rota-grid .rota-nonoff-word { display: none; }
       .dr-rota-grid thead th { padding-top: 4px !important; padding-bottom: 4px !important; line-height: 1.25; }
       .dr-rota-grid thead th { padding-top: 6px !important; padding-bottom: 6px !important; }
+    }
+    /* The totals freeze to the right only on a laptop or desktop (a mouse).
+       On any touch screen, phone or tablet, they scroll with the days. */
+    /* The totals box: the table's top row by default, which scrolls with the
+       totals; on a laptop, where the totals freeze, the box above the rota. */
+    .rota-totwrap { display: none !important; }
+    .dr-rota-grid thead tr.rota-totrow th { position: static; }
+    @media screen and (min-width: 900px) and (pointer: fine) {
+      .rota-totwrap { display: flex !important; }
+      .dr-rota-grid thead tr.rota-totrow { display: none; }
       .rota-tot { position: sticky; z-index: 4; right: var(--tot-right, 0px); }
       .dr-rota-grid thead th.rota-tot { z-index: 6; }
       .rota-tot-first { box-shadow: -1px 0 0 ${T.line}; }
@@ -2561,7 +2572,7 @@ function CodePicker({ value, codes, onPick, cellBg, cellFg, hasCode, note, onNot
   posts = [], postsEnabled = false, postId = "", onPickPost, postName = "",
   splitEnabled = false, secondValue = "", secondPostId = "", secondPostName = "", showTime = false,
   onPickSecond, onPickSecondPost, date = "", countDutiesIn = () => 0, onAddLeave,
-  breakTime = null, onBreak = null, onCopy = null, onPaste = null, clipLabel = "" }) {
+  breakTime = null, onBreak = null, onCopy = null, onPaste = null, clipLabel = "", getCounts = null }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [mode, setMode] = useState("pick"); // 'pick' | 'post' | 'second' | 'post2' | 'note' | 'add' | 'swap' | 'leave'
@@ -2707,6 +2718,20 @@ function CodePicker({ value, codes, onPick, cellBg, cellFg, hasCode, note, onNot
     ["ml", "Medical leave (ML)"], ["leave", "Other leave"],
   ];
   const btnMini = { fontFamily: "inherit", fontSize: 12, fontWeight: 700, cursor: "pointer", padding: "6px 9px", borderRadius: 7, border: "none" };
+  /* This person's duties in the month of this cell, worked out only while the
+     panel is open, so every tile can show how many of that code they already
+     have: "N 4". Read-only; nothing here changes the rota. */
+  const counts = open && getCounts ? getCounts() : null;
+  const countBadge = (id) => {
+    if (!counts) return null;
+    const n = counts.byCode[id] || 0;
+    // Every code shows its number. A zero is faint, so "N(R) 0" reads as "none yet".
+    return (
+      <span aria-label={`${n} so far`} style={{ marginLeft: 5, display: "inline-block", minWidth: 14, padding: "0 4px", borderRadius: 999,
+        background: "rgba(255,255,255,0.82)", color: "#0E3A47", fontSize: 10, fontWeight: 800, lineHeight: "15px", textAlign: "center",
+        fontVariantNumeric: "tabular-nums", opacity: n ? 1 : 0.5 }}>{n}</span>
+    );
+  };
   // Hovering a duty shows what it is: "M · Morning duty · 08:00–16:00", then any note.
   const cellTitle = [
     ...[current, secondCode].filter(Boolean).map((c) =>
@@ -2796,10 +2821,15 @@ function CodePicker({ value, codes, onPick, cellBg, cellFg, hasCode, note, onNot
         }}>
           {mode === "pick" && (
             <>
+              {counts && (
+                <div style={{ fontSize: 10.5, fontWeight: 600, color: T.inkSoft, margin: "0 2px 5px", lineHeight: 1.35 }}>
+                  {counts.name}'s duties · {counts.label}
+                </div>
+              )}
               <div style={{ maxHeight: 190, overflowY: "auto", display: "flex", flexWrap: "wrap", gap: 5, marginBottom: 7 }}>
                 <button onClick={() => pick("")} style={{ ...btnMini, padding: "7px 11px", border: `1px dashed ${T.line}`, background: "#fff", color: T.inkSoft, minWidth: 44 }}>—</button>
                 {ordered.map((c, i) => (
-                  <button key={c.id} onClick={() => pick(c.id)} style={{ ...btnMini, padding: "7px 11px", minWidth: 44, border: q && i === 0 ? `2px solid ${T.ink}` : "1px solid transparent", background: c.color, color: textOn(c.color) }}>{c.code}</button>
+                  <button key={c.id} onClick={() => pick(c.id)} style={{ ...btnMini, padding: "7px 11px", minWidth: 44, border: q && i === 0 ? `2px solid ${T.ink}` : "1px solid transparent", background: c.color, color: textOn(c.color) }}>{c.code}{countBadge(c.id)}</button>
                 ))}
                 {ordered.length === 0 && <div style={{ fontSize: 12, color: T.inkSoft, padding: "8px 4px" }}>No code matches "{query}"</div>}
               </div>
@@ -2951,7 +2981,7 @@ function CodePicker({ value, codes, onPick, cellBg, cellFg, hasCode, note, onNot
                     ...btnMini, padding: "7px 11px", minWidth: 44,
                     border: secondValue === c.id ? `2px solid ${T.ink}` : "1px solid transparent",
                     background: c.color, color: textOn(c.color),
-                  }}>{c.code}</button>
+                  }}>{c.code}{countBadge(c.id)}</button>
                 ))}
               </div>
 
@@ -3168,6 +3198,42 @@ function WeekRota({ data, update, staffEditable = () => true, weekStart, setWeek
      has its own column picker for designation, contact and the rest. */
   const [nameCard, setNameCard] = useState(null); // { id, x, y }
   const nameCardTimer = useRef(null);
+  /* The person's numbers in the name card: this month, the last 3 months or
+     this year, counted exactly like Staff Records (recordsFor). */
+  const [cardPeriod, setCardPeriod] = useState("month");
+  /* The totals on the right of the rota can count the dates on screen (the
+     original behaviour), the whole month or the whole year. Remembered on this
+     device only. Exports always keep their own totals for the dates exported. */
+  const TOT_PERIOD_KEY = "edr:rotaTotalsPeriod";
+  const [totPeriod, setTotPeriodState] = useState(() => {
+    try { const v = localStorage.getItem(TOT_PERIOD_KEY); return ["view", "month", "year"].includes(v) ? v : "view"; } catch (e) { return "view"; }
+  });
+  // "custom" (a range picked in the calendar) is kept for this visit only.
+  const setTotPeriod = (v) => { setTotPeriodState(v); if (v !== "custom") { try { localStorage.setItem(TOT_PERIOD_KEY, v); } catch (e) { /* ignore */ } } };
+  const [totCustom, setTotCustom] = useState(null); // { from, to }
+  /* The "See other totals" menu. It opens on top of the page (a portal), so
+     the rota box never cuts it off, under whichever box was tapped: the one
+     above the frozen totals on a laptop, or the one inside the table on a
+     phone. totMenu holds where that box is on screen. */
+  const [totMenu, setTotMenu] = useState(null); // { top, right } | null
+  const totMenuRef = useRef(null);
+  const toggleTotMenu = (el) => {
+    if (totMenu) { setTotMenu(null); return; }
+    const r = (el.closest(".rota-totbox, th") || el).getBoundingClientRect();
+    setTotMenu({ top: r.bottom + 4, right: Math.max(8, document.documentElement.clientWidth - r.right) });
+  };
+  useEffect(() => {
+    if (!totMenu) return undefined;
+    const inside = (t) => (totMenuRef.current && totMenuRef.current.contains(t)) || (t.closest && t.closest("[data-totbox], .drp-pop, .drp-back"));
+    const onDown = (e) => { if (!inside(e.target)) setTotMenu(null); };
+    const onKey = (e) => { if (e.key === "Escape") setTotMenu(null); };
+    // The menu is placed where the box was, so it closes if the page or rota scrolls under it.
+    const onScroll = (e) => { if (!inside(e.target)) setTotMenu(null); };
+    document.addEventListener("pointerdown", onDown);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", onScroll, true);
+    return () => { document.removeEventListener("pointerdown", onDown); window.removeEventListener("keydown", onKey); window.removeEventListener("scroll", onScroll, true); };
+  }, [totMenu]);
   const showNameCard = (id, el) => {
     clearTimeout(nameCardTimer.current);
     const r = el.getBoundingClientRect();
@@ -3692,6 +3758,27 @@ function WeekRota({ data, update, staffEditable = () => true, weekStart, setWeek
   const range = `${niceDate(days[0])} – ${niceDate(days[days.length - 1])}`;
   const shownStaff = staffForDays(data, days);
   shownStaffIds.current = shownStaff.map((x) => x.id);
+  /* "This month" and "this year" are taken from the middle of the dates on
+     screen, so a week that starts on 30 November counts as December. */
+  const anchorDate = days[Math.floor(days.length / 2)] || days[0];
+  const totRange = totPeriod === "custom" ? (totCustom && totCustom.from && totCustom.to && totCustom.from <= totCustom.to ? totCustom : null)
+    : (totPeriod === "view" || !anchorDate ? null : periodRange(totPeriod, anchorDate));
+  const totDates = totRange ? datesIn(totRange.from, totRange.to) : days;
+  // Exactly which dates the totals count, shown beside the switch and on the headers.
+  const totText = days.length ? (totRange ? rangeText(totRange.from, totRange.to) : rangeText(days[0], days[days.length - 1])) : "";
+  // What both totals boxes say (see the box above the rota and the table's top row).
+  const totLabel = (
+    <>
+      <div style={{ fontSize: 11.5, color: T.inkSoft, lineHeight: 1.35, whiteSpace: "normal" }}>
+        Totals · <strong style={{ color: T.ink, whiteSpace: "nowrap" }}>{totText}</strong>
+      </div>
+      <button type="button" data-totbox="" aria-expanded={!!totMenu} aria-haspopup="menu" onClick={(e) => toggleTotMenu(e.currentTarget)}
+        style={{ fontFamily: "inherit", fontSize: 11.5, fontWeight: 700, color: T.lagoon, background: "none", border: "none", padding: "2px 4px", cursor: "pointer",
+          display: "inline-flex", alignItems: "center", gap: 3 }}>
+        See other totals <ChevronDown size={12} style={{ transform: totMenu ? "rotate(180deg)" : "none", transition: "transform .2s" }} />
+      </button>
+    </>
+  );
   /* The per-person totals, slim enough that a week and its totals fit a
      laptop. On a laptop they freeze to the right (see .rota-tot); on a
      phone they scroll with the days. [header, key, background, tooltip] */
@@ -3715,17 +3802,27 @@ function WeekRota({ data, update, staffEditable = () => true, weekStart, setWeek
      are all on screen at once. Phones keep the CSS height. */
   const rotaBoxRef = useRef(null);
   const [rotaBoxMax, setRotaBoxMax] = useState(null);
+  // Width of the rota box's own scrollbar, so the totals box above lines up with the totals.
+  const [rotaSb, setRotaSb] = useState(0);
   useEffect(() => {
+    /* It fills from where the box starts on screen to the bottom of the
+       window. Scrolling the page down moves the box up, so it grows into the
+       space that frees, until it fills the window. */
+    let tick = 0;
     const fit = () => {
       const el = rotaBoxRef.current;
       if (!el || window.innerWidth < 900) { setRotaBoxMax(null); return; }
-      const top = el.getBoundingClientRect().top + window.scrollY;
+      setRotaSb(Math.max(0, el.offsetWidth - el.clientWidth - 2));
+      const top = Math.max(el.getBoundingClientRect().top, 12);
       setRotaBoxMax(Math.max(320, Math.round(window.innerHeight - top - 14)));
     };
+    // At most about 15 times a second, so a big rota stays smooth while the page scrolls.
+    const onScroll = () => { if (!tick) tick = setTimeout(() => { tick = 0; fit(); }, 60); };
     fit();
     const t = setTimeout(fit, 300); // after banners and fonts settle
     window.addEventListener("resize", fit);
-    return () => { clearTimeout(t); window.removeEventListener("resize", fit); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => { clearTimeout(t); clearTimeout(tick); window.removeEventListener("resize", fit); window.removeEventListener("scroll", onScroll); };
   }, [quickAdd, showOriginal, rotaView]);
   const cardStaff = nameCard ? data.staff.find((x) => x.id === nameCard.id) : null;
   const topPieces = (
@@ -3821,8 +3918,8 @@ function WeekRota({ data, update, staffEditable = () => true, weekStart, setWeek
             <span className="rota-soft"><Btn kind="ghost" small onClick={() => setImportOpen(true)} aria-label="Import a roster"
               style={{ background: "#FFFFFF", border: "1px solid rgba(14,58,71,0.25)", color: "#0D4F61", boxShadow: "0 2px 8px rgba(14,58,71,0.08)" }}><Upload size={14} /> <span className="rota-btnlabel">Import</span></Btn></span>
           )}
-          <span className="rota-soft"><Btn kind="ghost" small onClick={onExport} aria-label="Export PDF"
-            style={{ background: "#FFFFFF", border: "1px solid rgba(14,58,71,0.25)", color: "#0D4F61", boxShadow: "0 2px 8px rgba(14,58,71,0.08)" }}><Printer size={14} /> <span className="rota-btnlabel">Export PDF</span></Btn></span>
+          <span className="rota-soft"><Btn kind="ghost" small onClick={onExport} aria-label="Export: PDF, image or Excel" title="Export as PDF, image or Excel"
+            style={{ background: "#FFFFFF", border: "1px solid rgba(14,58,71,0.25)", color: "#0D4F61", boxShadow: "0 2px 8px rgba(14,58,71,0.08)" }}><Download size={14} /> <span className="rota-btnlabel">Export</span></Btn></span>
         </div>
       </div>
 
@@ -3920,9 +4017,61 @@ function WeekRota({ data, update, staffEditable = () => true, weekStart, setWeek
         </span>
       </div>
 
+      {/* A box sitting on top of the totals columns, joined to them, saying
+          exactly which dates they count. On a laptop the totals are frozen to
+          the right, so the box sits above the rota box; anywhere else it is
+          the top row of the table itself, so it scrolls with the totals. */}
+      <div className="rota-totwrap" style={{ display: "flex", justifyContent: "flex-end", marginBottom: -15, paddingRight: rotaSb }}>
+        <div className="rota-totbox" style={{ position: "relative", width: totCols.reduce((a, [h]) => a + (h === "NOD" ? NOD_W : TOT_W), 0) + 2, minWidth: 200,
+          boxSizing: "border-box", background: "#FFFFFF", border: `1px solid ${T.line}`, borderBottom: "none", borderRadius: "12px 12px 0 0",
+          padding: "7px 10px 9px", textAlign: "center", zIndex: 5 }}>
+          {totLabel}
+        </div>
+      </div>
+      {totMenu && createPortal(
+        <div ref={totMenuRef} role="menu" style={{ position: "fixed", top: totMenu.top, right: totMenu.right, width: 240, boxSizing: "border-box", zIndex: 90, textAlign: "left",
+          /* Solid, no blur: a blur here would trap the calendar's phone sheet inside this menu. */
+          background: "#FFFFFF", border: `1px solid ${T.line}`, borderRadius: 14, boxShadow: "0 10px 28px rgba(14,58,71,0.2)", padding: 6 }}>
+          {[["view", rotaView === "monthly" ? "Selected dates" : "This week", days.length ? rangeText(days[0], days[days.length - 1]) : ""],
+            ["month", "This month", anchorDate ? rangeText(periodRange("month", anchorDate).from, periodRange("month", anchorDate).to) : ""],
+            ["year", "This year", anchorDate ? rangeText(periodRange("year", anchorDate).from, periodRange("year", anchorDate).to) : ""],
+          ].map(([k, label, sub]) => (
+            <button key={k} type="button" role="menuitemradio" aria-checked={totPeriod === k}
+              onClick={() => { setTotPeriod(k); setTotMenu(null); }}
+              style={{ width: "100%", fontFamily: "inherit", textAlign: "left", border: "none", borderRadius: 9, padding: "7px 9px", cursor: "pointer",
+                background: totPeriod === k ? "#E3F1F5" : "transparent", color: T.ink, display: "flex", alignItems: "center", gap: 8 }}>
+              <span style={{ width: 14, flex: "none", color: T.lagoon }}>{totPeriod === k ? <Check size={13} /> : null}</span>
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ display: "block", fontSize: 12.5, fontWeight: 700 }}>{label}</span>
+                <span style={{ display: "block", fontSize: 11, color: T.inkSoft }}>{sub}</span>
+              </span>
+            </button>
+          ))}
+          <div style={{ borderTop: `1px solid ${T.line}`, margin: "5px 4px 6px" }} />
+          <div style={{ padding: "0 4px 2px" }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: T.inkSoft, margin: "0 2px 4px", display: "flex", alignItems: "center", gap: 5 }}>
+              {totPeriod === "custom" && <Check size={12} color={T.lagoon} />} Choose dates
+            </div>
+            <DateRangePicker
+              range={totCustom || (days.length ? { from: days[0], to: days[days.length - 1] } : { from: "", to: "" })}
+              setRange={(r) => { setTotCustom(r); setTotPeriod("custom"); setTotMenu(null); }}
+              isNonOff={(d) => isNonOff(data, d)} weekStartsOn={data.weekStartsOn || 0} align="right" />
+          </div>
+        </div>,
+        document.body
+      )}
+
       <Card ref={rotaBoxRef} className="dr-rota-scroll" style={{ padding: 0, overflow: "auto", ...(rotaBoxMax ? { maxHeight: rotaBoxMax } : null) }}>
         <table className="dr-rota-grid" style={{ borderCollapse: "separate", borderSpacing: 0, width: "100%", "--edr-namew": `${nameW.laptop}px`, "--edr-namew-phone": `${nameW.phone}px` }}>
           <thead>
+            {/* Phones and tablets: the totals box as the table's top row, right
+                above M, A, N, OFF, so it scrolls with them. Hidden on a laptop. */}
+            <tr className="rota-totrow">
+              <th colSpan={2 + days.length} aria-hidden="true" style={{ border: "none", background: "transparent", padding: 0 }} />
+              <th colSpan={totCols.length} style={{ padding: "6px 4px 4px", background: "#FFFFFF", borderBottom: `1px solid ${T.line}`, borderLeft: `1px solid ${T.line}`, textAlign: "center", whiteSpace: "normal" }}>
+                {totLabel}
+              </th>
+            </tr>
             <tr>
               <th className="rota-num rota-corner" style={th}>#</th>
               <th className="rota-name rota-corner" style={th}>
@@ -3947,7 +4096,7 @@ function WeekRota({ data, update, staffEditable = () => true, weekStart, setWeek
                 );
               })}
               {totCols.map(([h, , bg, tip], k) => (
-                <th key={h} title={tip} className={"rota-tot" + (k === 0 ? " rota-tot-first" : "")}
+                <th key={h} title={`${tip} · ${totText}`} className={"rota-tot" + (k === 0 ? " rota-tot-first" : "")}
                   style={{ ...th, ...totW(h), textAlign: "center", padding: "9px 2px", background: bg, "--tot-right": totRight(k) + "px", ...(h === "NOD" ? { color: "#A5731B" } : null) }}>{h}</th>
               ))}
             </tr>
@@ -3955,7 +4104,7 @@ function WeekRota({ data, update, staffEditable = () => true, weekStart, setWeek
           <tbody>
             {shownStaff.map((s, i) => {
               const segs = showOriginal ? weekSegments(s, days) : joinLeaveRuns(data, s.id, weekSegments(s, days), openRuns);
-              const t = weekTotalsFor(viewRota, s, days);
+              const t = weekTotalsFor(viewRota, s, totDates);
               return (
                 <tr key={s.id}>
                   <td className="rota-num" style={{ ...td, fontWeight: 700, fontSize: 12, color: T.inkSoft }}>{i + 1}</td>
@@ -4121,6 +4270,10 @@ function WeekRota({ data, update, staffEditable = () => true, weekStart, setWeek
                           onExchange={(who) => setExchange(date, s.id, who)}
                           date={date}
                           countDutiesIn={(from, to) => datesBetween(from, to).filter((dt) => cellEntries(data, dt, s.id).length > 0).length}
+                          getCounts={() => {
+                            const r = periodRange("month", date); // the month of the cell being edited
+                            return { name: s.name, label: rangeText(r.from, r.to), byCode: codeCountsFor(data, s, datesIn(r.from, r.to)) };
+                          }}
                           onAddLeave={(lv) => addLeave(s.id, lv)}
                         />
                       </td>
@@ -4202,8 +4355,9 @@ function WeekRota({ data, update, staffEditable = () => true, weekStart, setWeek
       {cardStaff && (
         <div role="dialog" aria-label={`${cardStaff.name} details`}
           onMouseEnter={() => clearTimeout(nameCardTimer.current)} onMouseLeave={hideNameCard}
+          onFocusCapture={() => clearTimeout(nameCardTimer.current)}
           style={{
-            position: "fixed", zIndex: 80, left: Math.min(nameCard.x, window.innerWidth - 270), top: Math.max(8, Math.min(nameCard.y, window.innerHeight - 230 - 22 * (data.staffColumns || []).length)),
+            position: "fixed", zIndex: 80, left: Math.min(nameCard.x, window.innerWidth - 270), top: Math.max(8, Math.min(nameCard.y, window.innerHeight - 380 - 22 * (data.staffColumns || []).length)),
             width: 250, boxSizing: "border-box", padding: "12px 14px", borderRadius: 16, color: T.ink,
             background: "rgba(255,255,255,0.86)", WebkitBackdropFilter: "blur(20px) saturate(180%)", backdropFilter: "blur(20px) saturate(180%)",
             border: "1px solid rgba(255,255,255,0.9)", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.85), 0 12px 30px rgba(14,58,71,0.2)",
@@ -4226,6 +4380,64 @@ function WeekRota({ data, update, staffEditable = () => true, weekStart, setWeek
             && !(data.staffColumns || []).some((c) => ((cardStaff.extra || {})[c.id] || "").trim()) && (
             <div style={{ fontSize: 12, color: T.inkSoft }}>No other details yet. Add them in the Staff tab.</div>
           )}
+          {anchorDate && (() => {
+            /* The same numbers as Staff Records, for this person only. */
+            const r = periodRange(cardPeriod, anchorDate);
+            const rec = recordsFor(data, r.from, r.to).find((x) => x.staff.id === cardStaff.id);
+            const tiles = [
+              ["M", "Morning", rec?.morning || 0, "#FEF7E8"], ["A", "Afternoon", rec?.afternoon || 0, "#F0F7EA"],
+              ...(data.eveningEnabled ? [["E", "Evening", rec?.evening || 0, "#FBEEE9"]] : []),
+              ["N", "Night", rec?.night || 0, "#EBF3FB"], ["OFF", "Off days", rec?.off || 0, "#F3F5F6"],
+            ];
+            const leaveDays = rec ? rec.annualDays + rec.maternityDays + rec.sl + rec.frl + rec.ml + rec.otherLeave : 0;
+            return (
+              <div style={{ marginTop: 10, paddingTop: 10, borderTop: `1px solid ${T.line}` }}>
+                <div role="group" aria-label="Which dates these numbers count" style={{ display: "flex", gap: 3, background: "#F3F5F6", borderRadius: 999, padding: 2, marginBottom: 6 }}>
+                  {[["month", "Month"], ["last3", "3 months"], ["year", "Year"]].map(([k, label]) => (
+                    <button key={k} type="button" aria-pressed={cardPeriod === k}
+                      /* preventDefault keeps focus on the name, so the card doesn't close */
+                      onMouseDown={(e) => e.preventDefault()} onClick={() => setCardPeriod(k)}
+                      style={{ flex: 1, fontFamily: "inherit", fontSize: 11.5, fontWeight: 700, border: "none", borderRadius: 999, padding: "4px 6px", cursor: "pointer",
+                        background: cardPeriod === k ? T.lagoon : "transparent", color: cardPeriod === k ? "#fff" : T.inkSoft }}>{label}</button>
+                  ))}
+                </div>
+                <div style={{ fontSize: 11.5, color: T.inkSoft, marginBottom: 6 }}>{rangeText(r.from, r.to)}</div>
+                <div style={{ display: "grid", gridTemplateColumns: `repeat(${tiles.length}, 1fr)`, gap: 4 }}>
+                  {tiles.map(([h, tip, n, bg]) => (
+                    <div key={h} title={tip} style={{ background: bg, borderRadius: 8, padding: "5px 2px", textAlign: "center" }}>
+                      <div style={{ fontSize: 10, fontWeight: 700, color: T.inkSoft }}>{h}</div>
+                      <div style={{ fontSize: 15, fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>{n}</div>
+                    </div>
+                  ))}
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: "3px 10px", fontSize: 12, marginTop: 7 }}>
+                  <span style={{ color: T.inkSoft }}>Days on duty</span><span style={{ fontWeight: 700, textAlign: "right" }}>{rec?.totalDuty || 0}</span>
+                  {data.splitEnabled && (<><span style={{ color: T.inkSoft }}>Double duty days</span><span style={{ fontWeight: 700, textAlign: "right" }}>{rec?.splitDays || 0}</span></>)}
+                  <span style={{ color: "#A5731B" }}>Non-official duty</span><span style={{ fontWeight: 800, textAlign: "right", color: "#A5731B" }}>{rec?.nonOfficialDuty || 0}</span>
+                  <span style={{ color: T.inkSoft }}>Leave days</span><span style={{ fontWeight: 700, textAlign: "right" }}>{leaveDays}</span>
+                </div>
+                {(() => {
+                  /* Every code this person used, with how many times, in the
+                     department's own code order: M 10 · N(R) 2 · OFF 8. */
+                  const byCode = codeCountsFor(data, cardStaff, datesIn(r.from, r.to));
+                  const used = data.codes.filter((c) => byCode[c.id]);
+                  if (!used.length) return null;
+                  return (
+                    <div style={{ marginTop: 8 }}>
+                      <div style={{ fontSize: 10.5, fontWeight: 700, color: T.inkSoft, textTransform: "uppercase", letterSpacing: 0.4, marginBottom: 4 }}>By code</div>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+                        {used.map((c) => (
+                          <span key={c.id} title={c.label || c.code} style={{ background: c.color, color: textOn(c.color), borderRadius: 7, padding: "2px 7px", fontSize: 11.5, fontWeight: 700, whiteSpace: "nowrap" }}>
+                            {c.code} <span style={{ fontVariantNumeric: "tabular-nums" }}>{byCode[c.id]}</span>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+            );
+          })()}
           {onEditStaff && staffEditable(cardStaff.id) && (
             <button type="button" onClick={() => { const id = cardStaff.id; setNameCard(null); onEditStaff(id); }}
               aria-label={`Edit ${cardStaff.name}'s details`}
@@ -4259,7 +4471,7 @@ function Records({ data, range, setRange, onExport }) {
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       <div style={{ display: "flex", alignItems: "flex-end", gap: 10, flexWrap: "wrap", justifyContent: "space-between" }}>
         <RangePicker range={range} setRange={setRange} />
-        <Btn kind="ghost" small onClick={onExport} disabled={!valid}><Printer size={14} /> Export PDF</Btn>
+        <Btn kind="ghost" small onClick={onExport} disabled={!valid} title="Export as PDF or image"><Download size={14} /> Export</Btn>
       </div>
       {!valid && <div style={{ fontSize: 13, color: T.coral }}>Pick a valid date range ("From" must be on or before "To").</div>}
 
@@ -4461,11 +4673,11 @@ function Stats({ data, range, setRange, onExport }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       {/* "Save page" (one picture of the whole page) was removed: each card
-          keeps its own Save, and Export PDF covers the whole page. */}
+          keeps its own Save, and Export covers the whole page. */}
       <div style={{ position: "relative", zIndex: 20, display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", justifyContent: "space-between" }}>
         <DateRangePicker range={range} setRange={setRange} isNonOff={(d) => isNonOff(data, d)} weekStartsOn={data.weekStartsOn || 0} />
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <Btn kind="ghost" small onClick={onExport} disabled={!valid}><Printer size={14} /> Export PDF</Btn>
+          <Btn kind="ghost" small onClick={onExport} disabled={!valid} title="Export as PDF or image"><Download size={14} /> Export</Btn>
         </div>
       </div>
       {!valid ? <div style={{ fontSize: 13, color: T.coral }}>Pick a valid date range.</div> : <>
@@ -6103,7 +6315,7 @@ function HelpTab({ data }) {
 
       <Section title="10. Reports & printing">
         <p style={{ marginTop: 0 }}>The <strong>Staff Records</strong> tab shows totals per person for a date range you choose. The <strong>Statistics</strong> tab shows charts — including how many staff are on each type of leave, and how many leave days were taken in each category (SL, FRL, ML, Other leave).</p>
-        <p>On any of these, the <strong>Export PDF</strong> button opens an export view with these choices:</p>
+        <p>On any of these, the <strong>Export</strong> button opens an export view with these choices:</p>
         <ul style={{ margin: "6px 0", paddingLeft: 20 }}>
           <li style={{ marginBottom: 5 }}><strong>Print / Save as PDF</strong> — a clean printable version for your records or the noticeboard. Best done from a computer; wide monthly ranges print in landscape automatically.</li>
           <li style={{ marginBottom: 5 }}><strong>Save as image</strong> — downloads the same layout as a picture, ready to share on WhatsApp. This is usually the easier option on a phone. Available for ranges up to 30 days.</li>
