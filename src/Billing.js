@@ -53,7 +53,7 @@ const PLAN_COPY = {
     blurb: 'For one-department organisations with unlimited staff.',
     adminUsersFuture: null,
     employeeAccessFuture: true,
-    smartRosterFuture: false,
+    smartRosterFuture: true,
   },
   plus: {
     blurb: 'For growing organisations managing several departments.',
@@ -422,13 +422,13 @@ export default function Billing({ onExit, email }) {
     ['Is multi-user access available now?',
       'Yes. Put a staff member\'s email on their row, press Invite and send them the link, as an employee who can view the rota or a manager who can edit it. Your plan is limited by departments, not by people (Basic allows up to 20 staff).'],
     ['What is Smart Roster?',
-      'Smart Roster automates the repetitive parts of building a duty rota while leaving the final schedule in your control. It is included with Plus, Pro and Custom. Basic and Standard use manual rota creation.'],
+      'Smart Roster automates the repetitive parts of building a duty rota while leaving the final schedule in your control. It is included with Standard, Plus, Pro and Custom. Basic uses manual rota creation.'],
     ['What is Ini?',
-      'Ini is an AI rota assistant on the Plus, Pro and Custom plans. Write what you need in plain words, such as leave, duty changes, swaps, weekly offs or building a month, and Ini turns it into a checklist for you to confirm.'],
+      'Ini is an AI rota assistant on the Standard, Plus, Pro and Custom plans. Write what you need in plain words, such as leave, duty changes, swaps, weekly offs or building a month, and Ini turns it into a checklist for you to confirm.'],
     ['Will Ini change my rota without asking?',
       'No. Ini only suggests changes. Nothing is saved until you press Add, and everything from one note can be reverted with one Undo.'],
     ['Who can use Ini?',
-      'Owners and managers of departments on Plus, Pro or Custom. Employees can’t use it.'],
+      'Owners and managers of departments on Standard, Plus, Pro or Custom. Employees can’t use it.'],
     ['How many notes can I use?',
       '50 notes per department each month on paid plans, and 10 during a free trial. The count resets on the 1st of each month (Maldives time).'],
     ['What happens to the information I send to Ini?',
@@ -545,7 +545,7 @@ export default function Billing({ onExit, email }) {
               'Manual rota creation',
               'PDF, image and Excel export',
               ...(featureFlags.employeeAccess && copy.employeeAccessFuture ? ['Unlimited employee viewing access'] : []),
-              ...(featureFlags.smartRoster && copy.smartRosterFuture ? ['Smart Roster automation'] : []),
+              ...(featureFlags.smartRoster && copy.smartRosterFuture ? ['Smart Roster automation', 'Ini AI assistant, 50 notes / dept / month'] : []),
               ...(p.has_company_logo ? ['Your own company logo'] : []),
               p.has_priority_support ? 'Priority support' : 'Standard support',
             ];
@@ -732,8 +732,8 @@ export default function Billing({ onExit, email }) {
                 ['Employee viewing access', 'Included', 'Included', 'Included', 'Included', 'Included'],
                 ['Manual rota creation', 'Included', 'Included', 'Included', 'Included', 'Included'],
                 ['PDF, image and Excel export', 'Included', 'Included', 'Included', 'Included', 'Included'],
-                ['Smart Roster', 'Not included', 'Not included', 'Included', 'Included', 'Included'],
-                ['Ini AI assistant', 'Not included', 'Not included', '✓ 50 notes / dept / month', '✓ 50 notes / dept / month', '✓ 50 notes / dept / month'],
+                ['Smart Roster', 'Not included', 'Included', 'Included', 'Included', 'Included'],
+                ['Ini AI assistant', 'Not included', '✓ 50 notes / dept / month', '✓ 50 notes / dept / month', '✓ 50 notes / dept / month', '✓ 50 notes / dept / month'],
                 ['Custom company logo', 'Not included', 'Not included', 'Included', 'Included', 'Included'],
                 ['Support', 'Standard', 'Standard', 'Standard', 'Priority', 'Priority'],
                 ['Dedicated setup help', 'Not included', 'Not included', 'Not included', 'Not included', 'Included'],
@@ -761,7 +761,7 @@ export default function Billing({ onExit, email }) {
           <p style={{ fontSize: 13, color: T.soft, lineHeight: 1.7, margin: 0 }}>
             Smart Roster takes the repetitive work out of building a duty rota and leaves the final
             schedule in your hands — nothing is published until you say so. It is included with
-            Plus, Pro and Custom plans.
+            Standard, Plus, Pro and Custom plans.
           </p>
         </div>
 
@@ -771,7 +771,7 @@ export default function Billing({ onExit, email }) {
           <p style={{ fontSize: 13, color: T.soft, lineHeight: 1.7, margin: 0 }}>
             Write what you need in plain words, like leave, duty changes, swaps, weekly offs or
             building a month, and Ini turns it into a checklist you confirm. One Undo reverts it all.
-            Included with Plus, Pro and Custom.
+            Included with Standard, Plus, Pro and Custom.
           </p>
         </div>
 

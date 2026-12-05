@@ -2492,7 +2492,7 @@ export default function DutyRota({ locked = false, features: viewerFeatures = nu
                   borderRadius: 999, padding: "2px 9px", letterSpacing: 0.3 }}>Plus</span>
               </h2>
               <p style={{ fontSize: 13.5, color: T.inkSoft, margin: "0 0 6px" }}>
-                Smart Roster is available on the <strong>Plus plan</strong> and above. It generates
+                Smart Roster is available on the <strong>Standard plan</strong> and above. It generates
                 a full week automatically, covers every shift, and improves the result until nothing
                 is left uncovered.
               </p>
@@ -6202,20 +6202,38 @@ function HelpTab({ data }) {
   return (
     <div style={{ maxWidth: 760 }}>
       <div style={{ marginBottom: 16 }}>
-        <h2 style={{ margin: "0 0 4px", fontFamily: "'Plus Jakarta Sans', Inter, sans-serif", fontSize: 20 }}>How to use DutyRota</h2>
+        <h2 style={{ margin: "0 0 4px", fontFamily: "'Plus Jakarta Sans', Inter, sans-serif", fontSize: 20 }}>How to use Easy Duty Rota</h2>
         <p style={{ margin: 0, fontSize: 13.5, color: T.inkSoft }}>A quick guide to setting up and running your duty rota. You can come back here any time.</p>
       </div>
 
       <Section title="1. Getting started">
-        <Step n="1">Go to the <strong>Settings</strong> tab and type your area or ward name in the box at the top. This name shows at the top of every page and on your printed rota.</Step>
-        <Step n="2">Go to the <strong>Staff</strong> tab and add each staff member with the <strong>Add staff</strong> button.</Step>
-        <Step n="3">Go to the <strong>Weekly Rota</strong> tab and start filling in duties by clicking a cell and choosing a code.</Step>
-        <Step n="4">Optional — in <strong>Settings</strong>, upload your organisation&rsquo;s <strong>logo</strong>. It appears at the top right of the app and on every PDF and image you export.</Step>
-        <p style={{ marginTop: 10, marginBottom: 0 }}>That&rsquo;s it — your rota saves automatically, and syncs to any device you log in from.</p>
+        <Step n="1">Open your department from <strong>Home</strong>. If it is new, go to <strong>Settings</strong> and type your area or ward name at the top. This name shows at the top of every page and on your printed rota.</Step>
+        <Step n="2">Go to <strong>Staff</strong> and add each staff member with the <strong>Add staff</strong> button.</Step>
+        <Step n="3">Go to <strong>Duty Codes</strong> and check your codes, their colours and their times.</Step>
+        <Step n="4">Open the <strong>Rota</strong> and fill in duties by clicking a cell and choosing a code. Already have last month in Excel? Use <strong>Import a roster</strong> instead of typing it again (see section 13).</Step>
+        <Step n="5">Invite your staff so they can see their own duties on their phones (see section 17).</Step>
+        <Step n="6">Optional: in <strong>Settings</strong>, upload your organisation&rsquo;s <strong>logo</strong>. It appears on every PDF and image you export.</Step>
+        <p style={{ marginTop: 10, marginBottom: 0 }}>That&rsquo;s it. Your rota saves automatically and is the same on every device you log in from.</p>
       </Section>
 
-      <Section title="2. Filling in the rota">
-        <p style={{ marginTop: 0 }}>In the <strong>Weekly Rota</strong> tab, each staff member has a row and each day has a cell. Click a cell to open the code picker. Use the arrows at the top to move between weeks.</p>
+      <Section title="2. Finding your way around">
+        <p style={{ marginTop: 0 }}>On a laptop the menu is on the left. On a phone or in a narrow window the same pages are tabs along the top, where Home is called <strong>My Dashboard</strong>, the Rota is called <strong>Weekly Rota</strong>, and the three reports have a tab each.</p>
+        <ul style={{ margin: "6px 0", paddingLeft: 20 }}>
+          <li style={{ marginBottom: 5 }}><strong>Home</strong> — your own duties from every department in one calendar, your departments, and departments others have shared with you.</li>
+          <li style={{ marginBottom: 5 }}><strong>Rota</strong> — the duty rota itself.</li>
+          <li style={{ marginBottom: 5 }}><strong>Duty Codes</strong> — your codes, colours, times and posts.</li>
+          <li style={{ marginBottom: 5 }}><strong>Staff</strong> — staff details, leave periods, joining and leaving dates, and who has access.</li>
+          <li style={{ marginBottom: 5 }}><strong>Duty Requests</strong> — requests from staff, which Smart Roster honours once approved.</li>
+          <li style={{ marginBottom: 5 }}><strong>Smart Roster</strong> — builds a week or a month for you.</li>
+          <li style={{ marginBottom: 5 }}><strong>Leave</strong> — all leave in the department, drawn as bars.</li>
+          <li style={{ marginBottom: 5 }}><strong>Reports</strong> — Statistics, Staff Records and Insights, with a switch at the top to move between them.</li>
+          <li style={{ marginBottom: 5 }}><strong>Settings</strong> — department name, logo, the week, non-official days, posts and double duties.</li>
+          <li><strong>Your account</strong> — your plan, members, quotations and support.</li>
+        </ul>
+      </Section>
+
+      <Section title="3. Filling in the rota">
+        <p style={{ marginTop: 0 }}>On the <strong>Rota</strong>, each staff member has a row and each day has a cell. Click a cell to open the code picker. Use the arrows at the top to move between weeks. Names, dates and totals stay in place while you scroll, so you never lose track of whose row you are on.</p>
         <p style={{ marginBottom: 10 }}><strong>Weekly or Monthly view.</strong> Use the <strong>Weekly</strong> / <strong>Monthly</strong> buttons at the top left. Weekly shows seven days,
           beginning on whichever day you have set in <strong>Settings</strong> — Sunday by default, or Monday
           if that is how your week runs. Monthly lets you pick any date range up to 45 days — handy for a pay period that runs, say, the 15th to the 15th rather than a calendar month. Use <strong>This month</strong> for the current calendar month, and the arrows to step forward or back by the same length of range. You can edit duties in either view.</p>
@@ -6227,9 +6245,16 @@ function HelpTab({ data }) {
         </ul>
         <p style={{ marginBottom: 4 }}><strong>Made a mistake?</strong> Use the <strong>Undo</strong> button at the top of the page, or press Ctrl+Z (⌘Z on a Mac). It works for every change anywhere in the app — a duty you overwrote, a deleted code, a staff member you removed, a whole generated week. Hover over the button and it tells you what it will undo. Redo is the arrow beside it.</p>
         <p style={{ marginBottom: 4 }}><strong>Add a note to any duty.</strong> In the picker, tap <strong>+ Note</strong> to jot something like "left after 4 hours" or "swapped with Mariyam". A small blue dot marks cells that have a note, and all notes appear on the printed rota. Notes are just for your record — they don't change any counts.</p>
-        <p style={{ marginBottom: 10 }}><strong>Need a code that doesn't exist yet?</strong> Tap <strong>+ New code</strong> right in the picker — give it a name, colour, and what it counts as (morning, night, off, etc.), and it's added and applied straight away. No need to leave the rota. You can rename or recolour it later in Settings.</p>
+        <p style={{ marginBottom: 10 }}><strong>Need a code that doesn't exist yet?</strong> Tap <strong>+ New code</strong> right in the picker — give it a name, colour, and what it counts as (morning, night, off, etc.), and it's added and applied straight away. No need to leave the rota. You can rename or recolour it later on the <strong>Duty Codes</strong> page.</p>
+        <p style={{ marginBottom: 4 }}><strong>More in the picker:</strong></p>
+        <ul style={{ margin: "0 0 10px", paddingLeft: 20 }}>
+          <li style={{ marginBottom: 5 }}><strong>+ Break</strong> — record a break time for that person on that day. It shows on the cell with a small cup.</li>
+          <li style={{ marginBottom: 5 }}><strong>Copy</strong> and <strong>Paste</strong> — copy a duty (with its break) and paste it into other cells.</li>
+          <li style={{ marginBottom: 5 }}><strong>+ Add post</strong> and <strong>+ 2nd duty</strong> — appear when posts or double duties are switched on (sections 7 and 8).</li>
+          <li><strong>Mark as changed</strong> — records a swap or change (section 10).</li>
+        </ul>
         <p style={{ marginBottom: 10 }}><strong>Row numbers.</strong> Every staff row is numbered down the left, and the same numbers appear on the printed rota, so you can tell at a glance how many staff are on the rota and refer to a row by its number in a handover or on WhatsApp.</p>
-        <p>Your current duty codes (change these any time in Settings):</p>
+        <p>Your current duty codes (change these any time on the <strong>Duty Codes</strong> page):</p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
           {data.codes.map((c) => (
             <span key={c.id} style={{ display: "inline-flex", alignItems: "center", gap: 6, background: T.mist, border: `1px solid ${T.line}`, borderRadius: 7, padding: "4px 9px", fontSize: 12.5 }}>
@@ -6241,41 +6266,54 @@ function HelpTab({ data }) {
         <p style={{ marginBottom: 0, marginTop: 12 }}>The bottom rows show how many staff are on Morning, Afternoon, and Night each day, so you can see your coverage at a glance. Running a 4-shift roster (e.g. during Ramadan)? Turn on <strong>Evening shift</strong> in Settings and Evening gets its own coverage row, column and “Counts as” option.</p>
       </Section>
 
-      <Section title="3. Non-official days & payment">
-        <p style={{ marginTop: 0 }}>Non-official days are days where duty counts for extra payment. There are two ways a day becomes non-official:</p>
+      <Section title="4. Duty codes, times and breaks">
+        <p style={{ marginTop: 0 }}>Each department has its own duty codes on the <strong>Duty Codes</strong> page. For every code you choose a short code, a name, a colour, and what it <strong>counts as</strong> — Morning, Afternoon, Evening, Night duty, Other duty, Release duty, Off day, Sick leave, Family related leave, Medical leave or Other leave. The &ldquo;counts as&rdquo; choice decides how the code is added up in every total and report, so it is worth getting right.</p>
+        <p><strong>Duty times.</strong> A code can have a start and end time (for example 07:30–15:30). The times show on the rota and on exports, so staff know exactly when they start.</p>
+        <p style={{ marginBottom: 0 }}><strong>Breaks.</strong> A break belongs to one person on one day, so you add it from the cell with <strong>+ Break</strong> rather than on the code. Copy a cell to give the same duty and break to others quickly.</p>
+      </Section>
+
+      <Section title="5. Non-official days & payment">
+        <p style={{ marginTop: 0 }}>Non-official days are public holidays and other days where duty counts for extra payment. A day becomes non-official in any of these ways:</p>
         <ul style={{ margin: "6px 0", paddingLeft: 20 }}>
-          <li style={{ marginBottom: 5 }}><strong>Fridays</strong> — if the Friday rule is switched on in Settings, every Friday is automatically non-official.</li>
-          <li>Any other day you mark by hand — click the small marker on a day's header in the Weekly Rota to toggle it.</li>
+          <li style={{ marginBottom: 5 }}><strong>Fridays</strong> — with <strong>All Fridays are non-official days</strong> switched on in Settings, every Friday is marked automatically.</li>
+          <li style={{ marginBottom: 5 }}><strong>Tap a date</strong> at the top of the rota to mark or unmark that day.</li>
+          <li>In <strong>Settings</strong>, use <strong>Add non-official dates</strong> to add a single day or a range, such as Eid holidays.</li>
         </ul>
-        <p style={{ marginBottom: 0 }}>When a staff member works a duty on a non-official day, it's counted toward their non-official day payment in the Staff Records and Statistics.</p>
+        <p style={{ marginBottom: 0 }}>When someone works a duty on a non-official day, it is counted towards their non-official day payment in the totals on the rota, in Staff Records and in Statistics. A day with two duties still counts once for payment.</p>
       </Section>
 
-      <Section title="4. Using the On-call row">
-        <p style={{ marginTop: 0 }}>At the bottom of the weekly rota, below your staff, there's an On-call row. For each day, use the dropdown to pick the staff member who is on call. Leave it blank if nobody is on call that day. On-call sits alongside the normal rota, so a person can be on call and also have a shift the same day; it does not replace their duty.</p>
+      <Section title="6. The On-call row">
+        <p style={{ marginTop: 0 }}>At the bottom of the rota, below your staff, there's an On-call row. For each day, use the dropdown to pick the staff member who is on call. Leave it blank if nobody is on call that day. On-call sits alongside the normal rota, so a person can be on call and also have a shift the same day; it does not replace their duty.</p>
         <p><strong>A note on payment:</strong> on-call is tracked separately from your non-official-day duty payments. Being on call does not add to a person's non-official-day duty count — that count is only for worked shifts. On-call days are recorded on their own.</p>
-        <p style={{ marginBottom: 0 }}><strong>Where to see it:</strong> The Insights tab shows a breakdown of on-call — how many days each person was on call, and how many of those fell on non-official days. The On-call row also appears on the printed rota and image exports.</p>
+        <p style={{ marginBottom: 0 }}><strong>Where to see it:</strong> The <strong>Insights</strong> report shows a breakdown of on-call — how many days each person was on call, and how many of those fell on non-official days. The On-call row also appears on the printed rota and image exports.</p>
       </Section>
 
-      <Section title="5. Posts — where someone is stationed">
+      <Section title="7. Posts — where someone is stationed">
         <p style={{ marginTop: 0 }}>A duty code says <em>when</em> someone works — morning, afternoon, night. A <strong>post</strong> says <em>where</em> they are while they work it: Front Gate, Security Room, Cashier, Reception. Together they read as <Code>M — Front Gate</Code>.</p>
         <p>Posts are useful for security teams, airports, guesthouses and restaurants, where the same person moves between stations from day to day. Most hospital wards never need them, so posts are <strong>switched off unless you turn them on</strong>.</p>
         <p><strong>Setting them up:</strong> turn on <em>Use posts on this rota</em> in Settings, then add your posts on the Duty Codes tab. Keep the list short and stable — the same names every week — so your records stay comparable over a month.</p>
         <p style={{ marginBottom: 0 }}>A post is chosen from your list rather than typed each time. That is deliberate: if one person types &ldquo;Front Gate&rdquo; and another types &ldquo;front gate&rdquo;, they become two different things and any count of them is wrong.</p>
       </Section>
 
-      <Section title="6. Leave — two different kinds">
-        <p style={{ marginTop: 0 }}>DutyRota handles leave in two ways, and it helps to know the difference:</p>
-        <p style={{ marginBottom: 4 }}><strong>Leave periods</strong> (set in the Staff tab)</p>
-        <p style={{ marginTop: 0 }}>For longer, planned leave — <strong>annual, maternity, pre-maternity, emergency,</strong> and <strong>other</strong>. You give a start and end date, and it fills the whole period on the rota automatically. All of these count every calendar day in the period, including Fridays, Saturdays, and non-official days.</p>
-        <p style={{ marginBottom: 4 }}><strong>Leave codes</strong> (entered in the Weekly Rota)</p>
-        <p style={{ marginTop: 0, marginBottom: 0 }}>For day-by-day leave — <Code>SL</Code> (sick leave), <Code>FRL</Code>, <Code>ML</Code>, and any others. You enter these in a cell like any duty. Each code’s <strong>Counts as</strong> setting decides which category it adds to, so a code like <Code>N/FRL</Code> can count as FRL.</p>
+      <Section title="8. Two duties in one day (double duties)">
+        <p style={{ marginTop: 0 }}>Some teams work twice in a day — a split shift in a restaurant, or a double on a security roster. Switch on <strong>Allow two duties on the same day</strong> in Settings, and the picker gets a <strong>+ 2nd duty</strong> button (each duty can have its own post).</p>
+        <p style={{ marginBottom: 0 }}><strong>How they count:</strong> both duties count towards the shift totals and the coverage rows, but the day itself counts once for days on duty and once for non-official day payment. Turning the setting off later only hides second duties; nothing recorded is deleted.</p>
       </Section>
 
-      <Section title="7. Recording a changed duty (duty exchanges)">
+      <Section title="9. Leave">
+        <p style={{ marginTop: 0 }}>The <strong>Leave</strong> page shows every kind of leave in the department as coloured bars across the dates, so you can see at a glance who is away and where leave overlaps. Switch between <strong>Weekly</strong> and <strong>Monthly</strong>, and between the chart, the list, or both.</p>
+        <p style={{ marginBottom: 4 }}><strong>Leave periods</strong> — for planned leave with a start and end date</p>
+        <p style={{ marginTop: 0 }}>Annual leave, maternity, pre-maternity, paternity, emergency leave, and <strong>other extended leave</strong> with a name of your own, such as Study leave. Press <strong>Add leave</strong>, choose the person, the type and the dates. The period fills the rota automatically, shows as one band with its dates (for example &ldquo;AL (7 Jul – 9 Aug)&rdquo;), and counts every calendar day, including weekends and non-official days. You can also add and edit leave periods from the person&rsquo;s page on the <strong>Staff</strong> page.</p>
+        <p style={{ marginBottom: 4 }}><strong>Leave codes</strong> — for day-by-day leave</p>
+        <p style={{ marginTop: 0 }}>Sick leave <Code>SL</Code>, family related leave <Code>FRL</Code>, medical leave <Code>ML</Code> and other leave codes are entered in rota cells like any duty. They show on the Leave page too, and you can change or remove them there. Each code&rsquo;s <strong>counts as</strong> setting decides which kind of leave it adds to, so a code like <Code>N/FRL</Code> can count as FRL.</p>
+        <p style={{ marginBottom: 0 }}>Staff on leave are never rostered by Smart Roster, leave is never counted as a duty, and the Leave page can be exported with <strong>Export</strong>.</p>
+      </Section>
+
+      <Section title="10. Recording a changed duty (duty exchanges)">
         <p style={{ marginTop: 0 }}>When a duty ends up different from what you originally rostered — a nurse asked to swap, or you moved her yourself — you can mark that on the cell, so the rota keeps a record of both the change and who asked for it.</p>
         <p style={{ marginBottom: 4, fontWeight: 700, color: T.ink }}>Mark it first, then change the duty</p>
         <p style={{ marginTop: 0 }}>
-          This order matters. When you mark a cell, DutyRota saves whatever duty is
+          This order matters. When you mark a cell, Easy Duty Rota saves whatever duty is
           in it <em>at that moment</em> as the original. So:
         </p>
         <ol style={{ margin: "6px 0 10px", paddingLeft: 20 }}>
@@ -6293,12 +6331,12 @@ function HelpTab({ data }) {
           <li style={{ marginBottom: 5 }}>A small round icon in the corner of the cell — a <strong>person</strong> for staff-requested, a <strong>briefcase</strong> for manager-changed.</li>
           <li style={{ marginBottom: 5 }}><strong>See original rota</strong> button at the top right — turn it on to view the rota as it was before any exchanges. Changed cells are outlined, the totals and coverage rows follow the original duties too, and editing is paused while you're in this view.</li>
           <li style={{ marginBottom: 5 }}>On the printed rota, a small <strong>S</strong> or <strong>M</strong> next to the duty, explained in the legend.</li>
-          <li>In the <strong>Insights</strong> tab, a <strong>Duty exchanges</strong> table showing per staff member how many changes were at their request and how many you made.</li>
+          <li>In the <strong>Insights</strong> report, a <strong>Duty exchanges</strong> table showing per staff member how many changes were at their request and how many you made.</li>
         </ul>
         <p style={{ marginBottom: 0 }}>The mark stays until you clear it — changing the duty back to the original code does not remove it. To clear it, open the cell, tap the <strong>Changed</strong> button, then <strong>Clear mark</strong>. Applying a generated week over those dates also clears the marks on the cells it rewrites, and tells you how many before it does.</p>
       </Section>
 
-      <Section title="8. When someone joins or leaves">
+      <Section title="11. When someone joins or leaves">
         <p style={{ marginTop: 0 }}>When a staff member resigns or moves to another department, <strong>do not delete them</strong> — that would erase their past duties and make old rotas and statistics wrong.</p>
         <p>Instead, in the <strong>Staff</strong> tab, open that person and set a <strong>Last working day</strong> (or use the <strong>Mark left</strong> button for today). They will:</p>
         <ul style={{ margin: "6px 0", paddingLeft: 20 }}>
@@ -6309,34 +6347,31 @@ function HelpTab({ data }) {
         <p style={{ marginBottom: 0 }}>For a new joiner, set a <strong>Joining date</strong> so they don't show on rotas before they started. If someone comes back, use <strong>Reactivate</strong>.</p>
       </Section>
 
-      <Section title="9. Ordering your staff list">
+      <Section title="12. Ordering your staff list">
         <p style={{ margin: 0 }}>In the <strong>Staff</strong> tab, use the up and down arrows next to each name to set the order staff appear in. This order is used everywhere — the weekly rota, records, statistics, and printed PDFs, including the row numbers. The <strong>Sort A–Z</strong> button arranges everyone alphabetically in one click.</p>
       </Section>
 
-      <Section title="10. Reports & printing">
-        <p style={{ marginTop: 0 }}>The <strong>Staff Records</strong> tab shows totals per person for a date range you choose. The <strong>Statistics</strong> tab shows charts — including how many staff are on each type of leave, and how many leave days were taken in each category (SL, FRL, ML, Other leave).</p>
-        <p>On any of these, the <strong>Export</strong> button opens an export view with these choices:</p>
-        <ul style={{ margin: "6px 0", paddingLeft: 20 }}>
-          <li style={{ marginBottom: 5 }}><strong>Print / Save as PDF</strong> — a clean printable version for your records or the noticeboard. Best done from a computer; wide monthly ranges print in landscape automatically.</li>
-          <li style={{ marginBottom: 5 }}><strong>Save as image</strong> — downloads the same layout as a picture, ready to share on WhatsApp. This is usually the easier option on a phone. Available for ranges up to 30 days.</li>
-          <li><strong>Export Excel</strong> — when you export the rota itself, downloads it as a spreadsheet you can open in Excel or Google Sheets.</li>
-        </ul>
-        <p style={{ marginBottom: 0 }}>Your logo, if you have set one, appears on both.</p>
+      <Section title="13. Importing an old roster">
+        <p style={{ marginTop: 0 }}>If last month&rsquo;s roster is in Excel, you don&rsquo;t need to type it again. On the <strong>Rota</strong>, press <strong>Import a roster</strong> and choose an Excel (.xlsx) or CSV file.</p>
+        <Step n="1">The file is read on your own device — it is not uploaded anywhere.</Step>
+        <Step n="2">A preview shows what was found, and asks only what it needs to: names that are not on your Staff list, codes your department doesn&rsquo;t have, and whether to replace duties already on those dates or only fill empty days.</Step>
+        <Step n="3">Nothing is saved until you check the preview and press add. The whole import is one step, so one <strong>Undo</strong> takes it all back.</Step>
+        <p style={{ marginBottom: 0, marginTop: 10 }}>Importing history helps Smart Roster share nights and weekends fairly from the start.</p>
       </Section>
 
-      <Section title="11. Managing more than one department">
-        <p style={{ marginTop: 0 }}>If you run more than one ward or unit, you don&rsquo;t need a separate login for each. Use the department button at the top left — the one showing your current department name.</p>
+      <Section title="14. Reports & printing">
+        <p style={{ marginTop: 0 }}>Under <strong>Reports</strong> you will find <strong>Statistics</strong> (charts, including leave by type and duties per person), <strong>Staff Records</strong> (totals per person for a date range you choose) and <strong>Insights</strong> (section 15). The rota itself also shows each person&rsquo;s totals at the end of their row.</p>
+        <p>The <strong>Export</strong> button opens an export view with these choices:</p>
         <ul style={{ margin: "6px 0", paddingLeft: 20 }}>
-          <li style={{ marginBottom: 5 }}><strong>Switch</strong> — tap any department in the list to open its rota.</li>
-          <li style={{ marginBottom: 5 }}><strong>Add department</strong> — creates a fresh rota with its own staff, codes, settings and logo.</li>
-          <li style={{ marginBottom: 5 }}><strong>Rename this department</strong> — change its name in the list.</li>
-          <li><strong>Delete this department</strong> — removes it and all of its rota data. This cannot be undone, and you always keep at least one department.</li>
+          <li style={{ marginBottom: 5 }}><strong>Print / Save as PDF</strong> — a clean printable version for your records or the noticeboard. Choose portrait or landscape; long date ranges use a compact layout.</li>
+          <li style={{ marginBottom: 5 }}><strong>Save as image</strong> — the same layout as a picture, ready to share on WhatsApp. Usually the easier option on a phone. Available for ranges up to 30 days.</li>
+          <li><strong>Export Excel</strong> — the rota as a spreadsheet with its colours, each person&rsquo;s totals, the daily coverage rows and a staff list, ready for Excel or Google Sheets.</li>
         </ul>
-        <p style={{ marginBottom: 0 }}>Departments are completely separate: staff, duty codes, statistics and exports never mix between them. Undo works within one department — switching to another starts a fresh trail, so you can never undo one ward's change into another's.</p>
+        <p style={{ marginBottom: 0 }}>Your logo, if you have set one, appears on PDFs and images.</p>
       </Section>
 
-      <Section title="12. Digging into the details (Insights tab)">
-        <p style={{ marginTop: 0 }}>The <strong>Insights</strong> tab answers specific questions about who did what. Pick a date range at the top, then use any of these:</p>
+      <Section title="15. Digging into the details (Insights)">
+        <p style={{ marginTop: 0 }}><strong>Insights</strong>, under <strong>Reports</strong>, answers specific questions about who did what. Pick a date range at the top, then use any of these:</p>
         <ul style={{ margin: "6px 0", paddingLeft: 20 }}>
           <li style={{ marginBottom: 6 }}><strong>Staff breakdown</strong> — choose a nurse to see every duty code she worked, split by day of the week, with Fridays, Saturdays, and non-official days shown separately.</li>
           <li style={{ marginBottom: 6 }}><strong>Quick question</strong> — build a sentence like "How many times did Aminath do M on a Friday?" and get an instant answer.</li>
@@ -6347,35 +6382,59 @@ function HelpTab({ data }) {
         <p style={{ marginBottom: 0 }}>Leave days are never counted as duty here, and you can export the staff breakdown to PDF.</p>
       </Section>
 
-      <Section title="13. Your account & data">
+      <Section title="16. Managing more than one department">
+        <p style={{ marginTop: 0 }}>If you run more than one ward or unit, you don&rsquo;t need a separate login for each. Use the department button at the top left — the one showing your current department name.</p>
+        <ul style={{ margin: "6px 0", paddingLeft: 20 }}>
+          <li style={{ marginBottom: 5 }}><strong>Switch</strong> — tap any department in the list to open its rota.</li>
+          <li style={{ marginBottom: 5 }}><strong>Add department</strong> — creates a fresh rota with its own staff, codes, settings and logo.</li>
+          <li style={{ marginBottom: 5 }}><strong>Rename this department</strong> — change its name in the list.</li>
+          <li><strong>Delete this department</strong> — removes it and all of its rota data. This cannot be undone, and you always keep at least one department.</li>
+        </ul>
+        <p style={{ marginBottom: 0 }}>Departments are completely separate: staff, duty codes, statistics and exports never mix between them. Undo works within one department — switching to another starts a fresh trail, so you can never undo one ward's change into another's.</p>
+      </Section>
+
+      <Section title="17. Sharing the rota with your team">
+        <p style={{ marginTop: 0 }}>Instead of sending screenshots, invite your staff once and they always see the latest rota on their own phone.</p>
+        <Step n="1">On the <strong>Staff</strong> page, add the person&rsquo;s email address to their row.</Step>
+        <Step n="2">In the <strong>Access</strong> column, press <strong>Invite</strong> and choose the access level: <strong>Employee</strong> (can view only) or <strong>Manager</strong> (can edit rotas).</Step>
+        <Step n="3">Press <strong>Copy link</strong> and send it to them, for example on WhatsApp. The link works for 14 days.</Step>
+        <Step n="4">They sign in or create an account, accept, and see their own duties on <strong>Home</strong>.</Step>
+        <ul style={{ margin: "10px 0", paddingLeft: 20 }}>
+          <li style={{ marginBottom: 5 }}><strong>Owner</strong> — the person whose department it is. Only the owner can invite people and change access levels, and the department is covered by the owner&rsquo;s plan.</li>
+          <li style={{ marginBottom: 5 }}><strong>Manager</strong> — can build and edit the rota and use Smart Roster and Ini.</li>
+          <li><strong>Employee</strong> — can see the rota and their own duties, and export PDFs, but cannot change anything.</li>
+        </ul>
+        <p style={{ marginBottom: 0 }}>See everyone who can open your departments in <strong>Members</strong>, from Home or Your account. Removing someone&rsquo;s email from a staff row does not remove their access — do that in Members.</p>
+      </Section>
+
+      <Section title="18. Your account, plan & data">
         <ul style={{ margin: 0, paddingLeft: 20 }}>
-          <li style={{ marginBottom: 6 }}><strong>It saves automatically.</strong> There's no save button — every change is kept.</li>
-          <li style={{ marginBottom: 6 }}><strong>It works across devices.</strong> Log in on your laptop and your phone with the same email, and you'll see the same rota.</li>
-          <li style={{ marginBottom: 6 }}><strong>Your rota is private to your account.</strong> Only you can see it.</li>
-          <li style={{ marginBottom: 6 }}><strong>Undo lasts for the session.</strong> It remembers your last 20 changes while the page is open. Closing or reloading the page starts it fresh, so anything you want reversed, reverse before you leave.</li>
-          <li><strong>Forgot your password?</strong> Use the "Forgot password?" link on the login screen. You'll get an email with a link — open it on the same device and choose a new password.</li>
+          <li style={{ marginBottom: 6 }}><strong>It saves automatically.</strong> There&rsquo;s no save button — every change is kept.</li>
+          <li style={{ marginBottom: 6 }}><strong>It works across devices.</strong> Log in on your laptop and your phone with the same email and you&rsquo;ll see the same rota.</li>
+          <li style={{ marginBottom: 6 }}><strong>Your rota is private.</strong> Only you and the people you invite can see it.</li>
+          <li style={{ marginBottom: 6 }}><strong>Two people editing at once?</strong> If someone else saves the rota while you have it open, a banner warns you. If your changes clash, your edit is kept aside and offered back to you, so nothing is lost silently.</li>
+          <li style={{ marginBottom: 6 }}><strong>Undo lasts for the session.</strong> It remembers your last 20 changes while the page is open. Closing or reloading the page starts it fresh, so undo anything you want reversed before you leave.</li>
+          <li style={{ marginBottom: 6 }}><strong>Plans and payment.</strong> See and change your plan from <strong>My plan</strong>. Pay by card through the BML Payment Gateway, or by bank transfer. Plans never renew automatically — you choose when to renew.</li>
+          <li style={{ marginBottom: 6 }}><strong>Quotations and proforma invoices.</strong> In <strong>Your account</strong>, use <strong>Generate a quotation</strong> to download a PDF for your procurement or finance office.</li>
+          <li><strong>Forgot your password?</strong> Use the &ldquo;Forgot password?&rdquo; link on the login screen. You&rsquo;ll get an email with a link — open it on the same device and choose a new password.</li>
         </ul>
       </Section>
 
-      <Section title="14. Smart Roster (beta)">
+      <Section title="19. Smart Roster">
         <p style={{ marginTop: 0 }}>
-          Smart Roster generates a full week automatically. It is a <strong>Plus feature</strong>{" "}
-          and is currently in <strong>beta</strong> — it works well for most wards, but always
-          check the result before applying it and use Undo if anything looks wrong.
+          Smart Roster builds a fair roster for a week or a whole month. It is included from the <strong>Standard plan</strong>. It
+          works well for most wards, but always check the result before applying it, and use Undo if anything looks wrong.
         </p>
-        <p style={{ marginBottom: 4, fontWeight: 700, color: T.ink }}>Before you generate</p>
-        <p style={{ marginTop: 0 }}>
-          The generator needs three things to be set up first: your staff (on the <strong>Staff</strong>{" "}
-          tab), your duty codes (in <strong>Settings</strong>), and your coverage rules (in the{" "}
-          <strong>Smart Roster</strong> tab itself — how many staff per shift, how many off days, and
-          so on). It checks whether a week is possible before generating and tells you if something
-          would make it impossible.
-        </p>
+        <p style={{ marginBottom: 4, fontWeight: 700, color: T.ink }}>Three steps</p>
+        <Step n="1"><strong>Ward needs</strong> — how many staff each shift needs, how many seniors, and which code to write for each kind of duty.</Step>
+        <Step n="2"><strong>Your staff</strong> — what one person gets in a week, staff exceptions, and personal rules for individuals.</Step>
+        <Step n="3"><strong>Make the roster</strong> — generate, compare, and apply.</Step>
+        <p style={{ marginTop: 10 }}>It checks whether a roster is possible before it starts, and tells you with exact numbers if something would make it impossible.</p>
         <p style={{ marginBottom: 4, fontWeight: 700, color: T.ink }}>What the settings mean</p>
         <ul style={{ margin: "0 0 10px", paddingLeft: 20 }}>
           <li style={{ marginBottom: 6 }}><strong>How many staff on each shift</strong> — the fewest and most you want on Morning, Afternoon, Evening and Night. Set a shift to 0 if your ward doesn't run it.</li>
           <li style={{ marginBottom: 6 }}><strong>…of whom senior / in-charge / team leader</strong> — how many of the people on that shift must be able to take charge. Set to 0 if it doesn't matter. The word is yours to choose in Staff exceptions.</li>
-          <li style={{ marginBottom: 6 }}><strong>What one person gets in a week</strong> — how many of each shift, how many off days, and how many duties in total. "Fewest" is a goal; "Most" is a limit, and each column's <strong>How strongly</strong> setting on the Smart Roster page decides whether it can bend.</li>
+          <li style={{ marginBottom: 6 }}><strong>What one person gets in a week</strong> — how many of each shift, how many off days, and how many duties in total. "Fewest" is a goal; "Most" is a limit, and each column's <strong>How strongly</strong> setting decides whether it can bend.</li>
           <li style={{ marginBottom: 6 }}><strong>How strongly</strong> — <strong>Must</strong> is never broken, the <strong>Protect</strong> and <strong>Bend</strong> levels give way in order (Bend first goes first, Protect most is held longest), and <strong>Ignore</strong> switches the limit off.</li>
           <li style={{ marginBottom: 6 }}><strong>In a row — most</strong> — how many of the same shift can come together before a change. Two nights together is normal; keeping the others to about three stops someone from getting a whole week of afternoons.</li>
           <li style={{ marginBottom: 6 }}><strong>In a row — fewest</strong> — asks for that shift to come in runs of at least that many when someone gets more than one: two nights together rather than two singles. It is a goal, not a limit, and while <strong>Fewest</strong> asks for at least one of that shift, it never comes before someone getting their first.</li>
@@ -6383,11 +6442,18 @@ function HelpTab({ data }) {
           <li style={{ marginBottom: 6 }}><strong>Duty rules</strong> — which shifts may or may not follow each other. The usual ones are already set: no morning, afternoon or evening straight after a night.</li>
           <li><strong>Which code to write</strong> — if you have more than one code for the same duty type, pick the one the generator should use. The rest day after nights is the most important one to check.</li>
         </ul>
+        <p style={{ marginBottom: 4, fontWeight: 700, color: T.ink }}>Personal rules</p>
+        <ul style={{ margin: "0 0 10px", paddingLeft: 20 }}>
+          <li style={{ marginBottom: 6 }}>Give one person their own limits, different from everyone else&rsquo;s.</li>
+          <li style={{ marginBottom: 6 }}>Fix a weekly pattern, such as &ldquo;Always Night on Thursday&rdquo; or &ldquo;Always off on Friday&rdquo;.</li>
+          <li>Each rule is a <strong>Must</strong> (never broken) or a <strong>Try</strong> (kept when possible).</li>
+        </ul>
         <p style={{ marginBottom: 4, fontWeight: 700, color: T.ink }}>Generating</p>
-        <Step n="1">Pick the week. It defaults to next week, which is almost always the one being planned. The label says which day a week begins on — change that in <strong>Settings → The week</strong>.</Step>
-        <Step n="2">Press <strong>Generate this week</strong>. It builds the week quickly several times over, then improves it by rearrangement — about a second for a week, a few seconds for a month.</Step>
-        <Step n="3">Read the result before pressing Apply. The banner tells you if any shift is uncovered (with the exact numbers), if a setting couldn't be fully met, or if a shift has no one in charge. Check the grid looks right.</Step>
-        <Step n="4">Press <strong>Apply to rota</strong>. It asks you to confirm, writes the duties, and takes you straight to that week in the Weekly Rota tab. If anything looks wrong, press <strong>Undo</strong> immediately — it puts the rota back exactly as it was.</Step>
+        <Step n="1">Pick the week or the month. A week defaults to next week; the label says which day your week begins on (change it in <strong>Settings</strong>).</Step>
+        <Step n="2">Press <strong>Generate this week</strong> or <strong>Generate this month</strong>. Tick <strong>Keep duties already on the rota</strong> if you have already entered some duties that must stay.</Step>
+        <Step n="3">Not happy? Press <strong>Show another option</strong> to see a different roster, and pick the one you like best.</Step>
+        <Step n="4">Read the result. The banner tells you if any shift is uncovered (with the exact numbers), if a setting couldn&rsquo;t be fully met, or if a shift has no one in charge.</Step>
+        <Step n="5">Press <strong>Apply to rota</strong>. It asks you to confirm, writes the duties, and takes you to that week on the Rota. If anything looks wrong, press <strong>Undo</strong> straight away — it puts the rota back exactly as it was.</Step>
         <p style={{ marginBottom: 4, marginTop: 10, fontWeight: 700, color: T.ink }}>What it will and won't do</p>
         <ul style={{ margin: "0 0 10px", paddingLeft: 20 }}>
           <li style={{ marginBottom: 6 }}>It <strong>covers every shift first</strong>, then shares the duty types fairly. A fair week shows a mix along each row — not five afternoons in a row.</li>
@@ -6408,7 +6474,7 @@ function HelpTab({ data }) {
         </p>
       </Section>
 
-      <Section title="15. Ini, your rota assistant (Plus, Pro and Custom plans, owners and managers)">
+      <Section title="20. Ini, your rota assistant">
         <p style={{ marginTop: 0 }}>Write what you need in plain words, in English or mixed with Dhivehi, and Ini turns it into a checklist. Nothing changes until you press Add.</p>
         <p style={{ marginBottom: 4, fontWeight: 700, color: T.ink }}>What Ini can do:</p>
         <ul style={{ margin: "0 0 10px", paddingLeft: 20 }}>
@@ -6424,7 +6490,7 @@ function HelpTab({ data }) {
         <p><strong>Instruction or wish?</strong> “Ali night duty on the 9th” writes N into the rota now. “Ali wants nights on the 9th” saves a request that Smart Roster honours when it builds.</p>
         <p><strong>Checking and undoing:</strong> read each line before pressing Add, untick anything you don’t want, and fix the person if needed. Everything you add from one note can be reverted with one Undo. Press Undo before refreshing the page, because a refresh clears the Undo list.</p>
         <p><strong>What Ini won’t do:</strong> billing and plans, members and invites, deleting staff or departments, or changing other departments.</p>
-        <p style={{ marginBottom: 0 }}><strong>Limits:</strong> on Plus, Pro and Custom, 50 notes per department each month (10 during a free trial).</p>
+        <p style={{ marginBottom: 0 }}><strong>Limits:</strong> on Standard, Plus, Pro and Custom, 50 notes per department each month (10 during a free trial).</p>
       </Section>
 
       <Section title="Still stuck? Message us">
