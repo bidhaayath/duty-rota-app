@@ -199,7 +199,7 @@ describe("Ini's face in the panel", () => {
     mockStatus = { ok: false, reason: "not_on_plan" };
     render(panel(makeData(), jest.fn()));
     fireEvent.click(screen.getByLabelText("Ini, tap to say hi")); fireEvent.click(screen.getByLabelText("Ask Ini"));
-    expect(await screen.findByText(/Ini is on the Plus, Pro and Custom plans/)).toBeInTheDocument();
+    expect(await screen.findByText(/Ini is on the Standard, Plus, Pro and Custom plans/)).toBeInTheDocument();
     expect(headerMood()).toBe("listening");
   });
 

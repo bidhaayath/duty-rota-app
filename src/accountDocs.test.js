@@ -27,7 +27,8 @@ test("a quotation shows the normal price, GST, total, validity and bank details"
   expect(h).toContain(SELLER.gstTin);
   expect(h).toContain("This is a quotation, not a tax invoice.");
   expect(h).toContain("6 departments, unlimited staff, includes Smart Roster");
-  expect(quoteHtml({ to: { org: "X" }, plan: { ...plan, tier: "standard", max_departments: 1 }, date: when })).not.toContain("Smart Roster");
+  expect(quoteHtml({ to: { org: "X" }, plan: { ...plan, tier: "standard", max_departments: 1 }, date: when })).toContain("1 department, unlimited staff, includes Smart Roster");
+  expect(quoteHtml({ to: { org: "X" }, plan: { ...plan, tier: "basic", max_departments: 1, max_staff: 20 }, date: when })).not.toContain("Smart Roster");
   expect(h).toContain('viewBox="24 13 52 50"'); // the real logo, not a placeholder
 });
 

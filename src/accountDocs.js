@@ -51,8 +51,8 @@ export const withGst = (laari) => {
 export const planLine = (p) => {
   const d = p.max_departments == null ? "Unlimited departments" : `${p.max_departments} department${p.max_departments === 1 ? "" : "s"}`;
   const s = p.max_staff == null ? "unlimited staff" : `up to ${p.max_staff} staff`;
-  // Smart Roster comes with Plus and Pro (as on the plans page).
-  const smart = ["plus", "pro"].includes(p.tier) ? ", includes Smart Roster" : "";
+  // Smart Roster comes with Standard, Plus and Pro (as on the plans page).
+  const smart = ["standard", "plus", "pro"].includes(p.tier) ? ", includes Smart Roster" : "";
   return `${d}, ${s}${smart}`;
 };
 
