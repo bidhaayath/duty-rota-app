@@ -57,6 +57,7 @@
 
 import { addLeave, addRequest, weeklyOff } from "./leaveAndRequests";
 import { setCode, clearDays, swapDuties, setNonOfficial } from "./rotaEdits";
+import { copyWeek, copyMonth, copyPerson, repeatPattern } from "./copies";
 import { setShifts, setOffsPerWeek, setMaxInARow, setSeniorCover, setSeniors, setCoverage, setWeeklyShifts } from "./settings";
 import { setSkip, personRule, fixedDuty } from "./people";
 import { build } from "./build";
@@ -79,6 +80,7 @@ export const GROUPS = [
 
 const CATALOGUE = Object.fromEntries(
   [addLeave, addRequest, weeklyOff, setCode, clearDays, swapDuties, setNonOfficial,
+    copyWeek, copyMonth, copyPerson, repeatPattern,
     setShifts, setOffsPerWeek, setMaxInARow, setSeniorCover, setSeniors, setCoverage, setWeeklyShifts,
     setSkip, personRule, fixedDuty, build].map((e) => [e.type, e]),
 );

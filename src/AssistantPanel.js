@@ -353,7 +353,10 @@ export default function AssistantPanel({
         job.current = null;
         setBuilding(false);
         if (!out.ok) { setBuildProblems(plainProblems(prep, out.problems)); return; }
-        setPreview({ ...finishMonth(prep, out, d), ms: out.ms });
+        setPreview({
+          prep, builtFrom: d, shown: 0, next: 1, noMore: false, busy: false,
+          options: [{ proposal: { ...finishMonth(prep, out, d), ms: out.ms }, cells: out.cells }],
+        });
         setOpen(false);
       },
       (e) => {
@@ -362,6 +365,40 @@ export default function AssistantPanel({
         job.current = null;
         setBuilding(false);
         setBuildProblems(["Something went wrong while building. Nothing has been changed."]);
+      },
+    );
+  };
+
+  /* "Show another option": the same month built again with every random
+     choice moved along, as Smart Roster's month card does it
+     (MonthBuildCard.js). Up to three options are kept to page through, all
+     built from the rota as it was when the month was first built. */
+  const MAX_OPTIONS = 3;
+  const another = () => {
+    const p = preview;
+    if (!p || p.busy || p.noMore) return;
+    if (p.shown < p.options.length - 1) { setPreview({ ...p, shown: p.shown + 1 }); return; }
+    if (p.options.length >= MAX_OPTIONS) { setPreview({ ...p, noMore: true }); return; }
+    stopBuild();
+    const mine = buildSeq.current;
+    setPreview({ ...p, busy: true });
+    job.current = startMonthBuild(p.prep.config, p.prep.chosenCodes, { keptCells: p.options.map((o) => o.cells), next: p.next });
+    job.current.promise.then(
+      (out) => {
+        if (mine !== buildSeq.current) return;
+        job.current = null;
+        setPreview((cur) => {
+          if (!cur || cur.prep !== p.prep) return cur;
+          if (!out.ok) return { ...cur, busy: false, noMore: true, next: out.next };
+          const options = [...cur.options, { proposal: { ...finishMonth(cur.prep, out, cur.builtFrom), ms: out.ms }, cells: out.cells }];
+          return { ...cur, busy: false, options, shown: options.length - 1, next: out.next, noMore: options.length >= MAX_OPTIONS };
+        });
+      },
+      (e) => {
+        if (mine !== buildSeq.current) return;
+        console.error("Ini: another option failed", e);
+        job.current = null;
+        setPreview((cur) => (cur ? { ...cur, busy: false, noMore: true } : cur));
       },
     );
   };
@@ -1180,14 +1217,20 @@ export default function AssistantPanel({
           Apply writes it and then shows the month on the rota. */}
       {preview && data && (
         <MonthPreview
-          proposal={preview}
+          key={preview.shown}
+          proposal={preview.options[preview.shown].proposal}
           data={data}
           update={update}
           T={T}
-          onDiscard={() => { setPreview(null); setOpen(true); }}
+          onDiscard={() => { stopBuild(); setPreview(null); setOpen(true); }}
           onApplied={(f, t) => {
             setPreview(null); setOpen(false); setSaved(null); setDone("apply");
             if (onMonthApplied) onMonthApplied(f, t);
+          }}
+          paging={{
+            index: preview.shown, count: preview.options.length, busy: preview.busy,
+            noMore: preview.noMore, onAnother: another,
+            onShow: (i) => setPreview((cur) => (cur ? { ...cur, shown: i } : cur)),
           }}
         />
       )}

@@ -6508,6 +6508,7 @@ function HelpTab({ data }) {
           <li style={{ marginBottom: 5 }}><strong>Put a duty or code in the rota:</strong> “Ali night duty on 9 November”, “Fathimath SL on the 16th”</li>
           <li style={{ marginBottom: 5 }}><strong>Requests for Smart Roster:</strong> “Aishath wants off on the 15th”</li>
           <li style={{ marginBottom: 5 }}><strong>Clear or swap:</strong> “Clear Mohamed 18 to 20 Nov”, “Swap Aminath and Nasha on the 21st”</li>
+          <li style={{ marginBottom: 5 }}><strong>Copy or repeat:</strong> “Copy this week to the next 2 weeks”, “Copy December into January”, “Give Nasha the same duties as Aminath next week”, “Mohamed M M A A N N OFF OFF from the 20th”</li>
           <li style={{ marginBottom: 5 }}><strong>Non-official days:</strong> “Make 24 November non-official”</li>
           <li style={{ marginBottom: 5 }}><strong>Weekly offs:</strong> “Aminath off every Friday and Saturday in November”</li>
           <li style={{ marginBottom: 5 }}><strong>Settings:</strong> “Nasha only does nights”, “At least 2 offs a week”</li>
