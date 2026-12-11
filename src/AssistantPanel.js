@@ -47,6 +47,7 @@ import { mergeRules, seniorTermsOf } from "./rosterConfig";
 import { SHIFTS } from "./rosterEngine";
 import { GROUPS, LEAVE_TYPES, entryFor, readReply, checkLines, applyLines, savedWords } from "./iniActions";
 import { DAY_LABEL, weekOrderOf } from "./personRuleChecks";
+import { weeklyNonOffOf } from "./rotaCounts";
 
 const MAX_TEXT = 1000;
 // Played once each time the panel opens (the header's Ini is new each time).
@@ -464,7 +465,7 @@ export default function AssistantPanel({
         body: JSON.stringify({
           departmentId: deptId, text: note, from, to, staff: sent,
           leaveTypes: LEAVE_TYPES.map(([id]) => id),
-          codes: codesFor(data), shifts: shiftsFor(data), fridayRule: !!(data && data.fridayRule),
+          codes: codesFor(data), shifts: shiftsFor(data), fridayRule: !!(data && data.fridayRule), weekly: weeklyNonOffOf(data),
           // The ward's own word for a senior, so Ini understands "in-charge".
           seniorTerm: seniorTermsOf(mergeRules((data && data.rosterRules) || {})).termOne,
         }),

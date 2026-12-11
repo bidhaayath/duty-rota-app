@@ -56,7 +56,7 @@ const safeFileName = (s) =>
  *   orgName     string
  *   deptName    string
  *   rangeLabel  string  e.g. "6 Sept 2026 – 12 Sept 2026"
- *   days        [{ date, dayName, dayLabel, nonOff }]
+ *   days        [{ date, dayName, dayLabel, nonOff, name }]   name: "Eid holiday", or 
  *   totalHeads  [string]  e.g. ["M","A","N","OD","RD","OFF"]
  *   extras      [{ key, label }]  staff detail columns between NAME and the
  *                 days, in order; key is designation/contact/email/recc
@@ -123,13 +123,13 @@ export async function exportRotaToExcel(model) {
   /* Header row. */
   const HEAD = 4;
   const head = ws.getRow(HEAD);
-  head.height = 30;
+  head.height = days.some((d) => d.name) ? 44 : 30;
   head.getCell(1).value = "#";
   head.getCell(2).value = "NAME";
   extras.forEach((x, i) => { head.getCell(3 + i).value = x.label; });
   days.forEach((d, i) => {
     const c = head.getCell(3 + E + i);
-    c.value = d.nonOff ? `${d.dayName}\n${d.dayLabel}\nNON-OFFICIAL` : `${d.dayName}\n${d.dayLabel}`;
+    c.value = d.nonOff ? `${d.dayName}\n${d.dayLabel}\n${d.name || "NON-OFFICIAL"}` : `${d.dayName}\n${d.dayLabel}`;
   });
   totalHeads.forEach((h, i) => { head.getCell(3 + E + days.length + i).value = h; });
   head.getCell(lastCol).value = "NON-OFF DUTY";

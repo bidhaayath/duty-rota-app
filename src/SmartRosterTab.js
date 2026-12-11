@@ -17,6 +17,7 @@ import React, { useState, useMemo, useEffect, useRef } from "react";
 import { Wand2, AlertTriangle, Check, X, ChevronDown, ChevronLeft, ChevronRight, Shuffle } from "lucide-react";
 import { generateRoster, nextOption, checkFeasible, toRotaCells, SHIFTS, mustCauseText } from "./rosterEngine";
 import { prettyWeekday, prepareBuild } from "./monthBuild";
+import { isNonOff } from "./rotaCounts";
 /* The settings, the engine configuration and the Apply helpers live in
    rosterConfig.js, shared with Ini's month builder so the two never drift
    apart. Moved there unchanged; rosterConfig.test.js proves it. */
@@ -1130,12 +1131,7 @@ function YearToDate({ proposal, activeStaff, rules, T, Card, Btn, Field, inputSt
     const m = {}; (data.codes || []).forEach((c) => { m[c.code] = c.counts; }); return m;
   }, [data.codes]);
 
-  const isNonOfficial = (date) => {
-    if ((data.nonOfficial || []).includes(date)) return true;
-    if (!data.fridayRule) return false;
-    const [y, m, d] = date.split("-").map(Number);
-    return new Date(y, m - 1, d).getDay() === 5;
-  };
+  const isNonOfficial = (date) => isNonOff(data, date);
 
   /* ── Who belongs in this table ──
      Whoever was employed at some point inside the range. Somebody who left

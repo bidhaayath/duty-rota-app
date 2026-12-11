@@ -271,7 +271,7 @@ export function monthFingerprint(data, from, to) {
   return JSON.stringify({
     cells, staff: data.staff, codes: data.codes, rules: data.rosterRules,
     requests: data.dutyRequests, nonOfficial: data.nonOfficial,
-    fridayRule: data.fridayRule, weekStartsOn: data.weekStartsOn,
+    fridayRule: data.fridayRule, weeklyNonOfficial: data.weeklyNonOfficial, officialDates: data.officialDates, weekStartsOn: data.weekStartsOn,
   });
 }
 

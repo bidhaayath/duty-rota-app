@@ -1042,7 +1042,7 @@ export const planImport = (grid, data) => {
     dates.forEach((date) => { if (entriesOf((data.cells?.[date] || {})[pp.staffId]).length) existing += 1; });
   });
 
-  const nonOfficial = grid.days.filter((d) => d.nonOff && !isNonOff({ fridayRule: data.fridayRule, nonOfficial: data.nonOfficial || [] }, d.date)).length;
+  const nonOfficial = grid.days.filter((d) => d.nonOff && !isNonOff({ fridayRule: data.fridayRule, weeklyNonOfficial: data.weeklyNonOfficial, officialDates: data.officialDates, nonOfficial: data.nonOfficial || [] }, d.date)).length;
 
   return {
     from: dates[0], to: dates[dates.length - 1], days: dates.length,

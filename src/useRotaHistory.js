@@ -157,7 +157,10 @@ export function describeChange(before, after) {
   }
   if (before.title !== after.title) return "the ward name changed";
   if (before.logo !== after.logo) return after.logo ? "the logo changed" : "the logo removed";
+  if (JSON.stringify(before.weeklyNonOfficial) !== JSON.stringify(after.weeklyNonOfficial)) return "the weekly non-official days changed";
+  if (JSON.stringify(before.officialDates || []) !== JSON.stringify(after.officialDates || [])) return "a weekly non-official day made official, or back";
   if (before.fridayRule !== after.fridayRule) return "the Friday rule changed";
+  if (JSON.stringify(before.nonOfficialNames || {}) !== JSON.stringify(after.nonOfficialNames || {})) return "a non-official day's name changed";
   if (before.eveningEnabled !== after.eveningEnabled) return "the evening shift setting changed";
   /* Compared by content, not by identity. Every edit hands back a fresh deep
      copy of the rota, so `before.cellMeta !== after.cellMeta` is true even

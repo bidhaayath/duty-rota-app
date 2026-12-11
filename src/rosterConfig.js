@@ -9,6 +9,8 @@
    bottom plan a write, perform it inside an update(), and compare what
    landed, but the update() call itself stays with the screen.          */
 
+import { weeklyNonOffOf } from "./rotaCounts";
+
 /* The defaults are the rules you described, already set up. Someone opening
    this page for the first time should be able to press Generate and get a
    sensible week without configuring anything. */
@@ -129,10 +131,18 @@ export const employedOn = (s, date) => {
 export const activeStaffFor = (staff, dates) =>
   (staff || []).filter((s) => dates.some((d) => employedOn(s, d)));
 
+/* Every Friday (or whichever weekdays the department chose) plus the
+   dates marked one by one. weeklyNonOffOf reads old rotas the same way:
+   fridayRule on means [5], so a Smart Roster build sees exactly the same
+   days it always did. */
 export const nonOfficialFor = (data, from, to) => {
   const out = new Set(data.nonOfficial || []);
-  if (data.fridayRule) {
-    for (let d = new Date(from); dstr(d) <= to; d = addDays(d, 1)) if (d.getDay() === 5) out.add(dstr(d));
+  const weekly = weeklyNonOffOf(data);
+  const official = new Set(data.officialDates || []); // a weekly day made official once
+  if (weekly.length) {
+    for (let d = new Date(from); dstr(d) <= to; d = addDays(d, 1)) {
+      if (weekly.includes(d.getDay()) && !official.has(dstr(d))) out.add(dstr(d));
+    }
   }
   return [...out];
 };
