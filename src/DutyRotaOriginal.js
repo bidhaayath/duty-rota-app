@@ -6,7 +6,7 @@ import {
   ChevronLeft, ChevronRight, ChevronUp, ChevronDown, Check, X, Pencil, Coins, Plane, Printer, BarChart3,
   AlertTriangle, ArrowDownAZ, HelpCircle, Search, ArrowLeftRight, MessageCircle, Image,
   User, Briefcase, Eye, RotateCcw, Wand2, FileSpreadsheet, Palette, ImageDown, Home as HomeIcon,
-  Copy, ClipboardPaste, Coffee, Upload, Eraser, Download
+  Copy, ClipboardPaste, Coffee, Upload, Eraser, Download, Zap
 } from "lucide-react";
 import supabase from "./supabaseClient";
 import RequestsTab from "./RequestsTab";
@@ -14,6 +14,7 @@ import SmartRosterTab from "./SmartRosterTab";
 import AssistantPanel from "./AssistantPanel";
 import { exportRotaToExcel } from "./rotaExcel";
 import RosterImportDialog from "./RosterImportDialog";
+import RotaActions from "./RotaActions";
 import { effectivePlan, deptPlanLoading } from "./deptPlan";
 import { tagDept, ownedByMe, deptAllowance, ownerLevel } from "./deptAllowance";
 import { useRotaHistory, UndoRedoButtons } from "./useRotaHistory";
@@ -3261,6 +3262,10 @@ function WeekRota({ data, update, staffEditable = () => true, weekStart, setWeek
      marks go; leave periods are never touched; notes only if ticked. Staff
      the plan has locked are skipped, as in every other edit. */
   const [clearForm, setClearForm] = useState(null); // { from, to, who, notes } while open
+  /* Actions: copy a week or month, copy one person's duties, swap two
+     people, repeat a pattern (RotaActions.js). Holds where the button is
+     while the menu is open. */
+  const [actionsAt, setActionsAt] = useState(null); // { bottom, right } while open
   const clearTargets = (f) => {
     if (!f || !f.from || !f.to || f.from > f.to) return { cells: 0, notes: 0, ids: [] };
     const ids = data.staff.filter((s) => (f.who === "all" || s.id === f.who) && staffEditable(s.id)).map((s) => s.id);
@@ -3902,6 +3907,13 @@ function WeekRota({ data, update, staffEditable = () => true, weekStart, setWeek
               <Eraser size={14} /> <span className="rota-btnlabel">Clear</span>
             </Btn></span>
           )}
+          {canAddStaff && (
+            <span className={"rota-soft" + (actionsAt ? " rota-soft-on" : "")}><Btn kind="ghost" small aria-label="Actions"
+              onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setActionsAt(actionsAt ? null : { bottom: r.bottom, right: r.right }); setClearForm(null); }}
+              style={{ background: "#FFFFFF", border: "1px solid rgba(14,58,71,0.25)", color: "#0D4F61", boxShadow: "0 2px 8px rgba(14,58,71,0.08)" }}>
+              <Zap size={14} /> <span className="rota-btnlabel">Actions</span>
+            </Btn></span>
+          )}
           {canAddStaff && shownStaff.length > 1 && (
             <span className={"rota-soft" + (arranging ? " rota-soft-on" : "")}><Btn kind="ghost" small aria-label={arranging ? "Done arranging" : "Arrange rows"} onClick={() => { setArranging((v) => !v); setNameCard(null); }}
               style={arranging
@@ -3955,6 +3967,11 @@ function WeekRota({ data, update, staffEditable = () => true, weekStart, setWeek
           </Card>
         );
       })()}
+
+      {actionsAt && canAddStaff && (
+        <RotaActions data={data} days={days} staffEditable={staffEditable} anchor={actionsAt}
+          onApply={(fn) => update(fn)} onClose={() => setActionsAt(null)} />
+      )}
 
       {importOpen && canAddStaff && (
         <RosterImportDialog data={data} update={update} staffLimit={staffLimit}
@@ -6357,6 +6374,15 @@ function HelpTab({ data }) {
         <Step n="2">A preview shows what was found, and asks only what it needs to: names that are not on your Staff list, codes your department doesn&rsquo;t have, and whether to replace duties already on those dates or only fill empty days.</Step>
         <Step n="3">Nothing is saved until you check the preview and press add. The whole import is one step, so one <strong>Undo</strong> takes it all back.</Step>
         <p style={{ marginBottom: 0, marginTop: 10 }}>Importing history helps Smart Roster share nights and weekends fairly from the start.</p>
+        <p style={{ marginBottom: 4, marginTop: 14 }}><strong>Copying, swapping and repeating duties.</strong> On the <strong>Rota</strong>, press <strong>Actions</strong>:</p>
+        <ul style={{ margin: "0 0 10px", paddingLeft: 20 }}>
+          <li style={{ marginBottom: 5 }}><strong>Copy a week to…</strong> — next week, several weeks, or every week up to a date.</li>
+          <li style={{ marginBottom: 5 }}><strong>Copy a month</strong> — into another month, lined up by weekday.</li>
+          <li style={{ marginBottom: 5 }}><strong>Copy one person&rsquo;s duties</strong> to another person, for the dates you pick.</li>
+          <li style={{ marginBottom: 5 }}><strong>Swap two people</strong> for the dates you pick.</li>
+          <li><strong>Repeat a pattern</strong> — for example M M A A N N OFF OFF for one person, from a start date.</li>
+        </ul>
+        <p style={{ marginBottom: 0 }}>Each one shows a preview first. Leave is never written over or copied, and you choose whether days that already have a duty are kept or replaced. One <strong>Undo</strong> takes the whole action back.</p>
       </Section>
 
       <Section title="14. Reports & printing">
@@ -6482,6 +6508,7 @@ function HelpTab({ data }) {
           <li style={{ marginBottom: 5 }}><strong>Put a duty or code in the rota:</strong> “Ali night duty on 9 November”, “Fathimath SL on the 16th”</li>
           <li style={{ marginBottom: 5 }}><strong>Requests for Smart Roster:</strong> “Aishath wants off on the 15th”</li>
           <li style={{ marginBottom: 5 }}><strong>Clear or swap:</strong> “Clear Mohamed 18 to 20 Nov”, “Swap Aminath and Nasha on the 21st”</li>
+          <li style={{ marginBottom: 5 }}><strong>Copy or repeat:</strong> “Copy this week to the next 2 weeks”, “Copy December into January”, “Give Nasha the same duties as Aminath next week”, “Mohamed M M A A N N OFF OFF from the 20th”</li>
           <li style={{ marginBottom: 5 }}><strong>Non-official days:</strong> “Make 24 November non-official”</li>
           <li style={{ marginBottom: 5 }}><strong>Weekly offs:</strong> “Aminath off every Friday and Saturday in November”</li>
           <li style={{ marginBottom: 5 }}><strong>Settings:</strong> “Nasha only does nights”, “At least 2 offs a week”</li>

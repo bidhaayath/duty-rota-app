@@ -303,7 +303,14 @@ function buildSchema(input) {
   };
 }
 
+/* Copying and repeating duties (copy_week, copy_month, copy_person,
+   repeat_pattern) are explained only when the note sounds like it asks for
+   one, so every other note costs what it did before. The checks in
+   checkAnswer accept them either way. */
+const COPYING = /\b(cop(y|ies|ied|ying)|repeat\w*|pattern|duplicate\w*|same (duties|duty|shifts?|rota|roster|week|as))\b|\bgive\b[^.]{0,40}\bduties\b/i;
+
 function buildPrompt(input, today) {
+  const copying = COPYING.test(input.text || '');
   const system = [
     'You are Ini, the rota assistant in Easy Duty Rota, a duty roster app used by hospital',
     'wards and other workplaces. You read the manager\'s note and turn it into actions. You',
@@ -337,6 +344,17 @@ function buildPrompt(input, today) {
     '  set_code, not a request. If the department has no duty codes, use add_request instead.',
     '- clear_days: empty one person\'s days from start to end.',
     '- swap_duties: swap two people\'s whole days with each other from start to end.',
+    ...(copying ? [
+      '- copy_week: copy a week of duties. week: any date in the week to copy ("this week"',
+      '  is today). "next week" / "the next 3 weeks": weeks 1-13, start/end null; named target',
+      '  dates: start/end, weeks null. people: null for everyone, or refs when named.',
+      '- copy_month: one month into another, lined up by weekday. from/to "YYYY-MM"; people',
+      '  as for copy_week.',
+      '- copy_person: staffTo gets staffFrom\'s duties from start to end.',
+      '- repeat_pattern: one person\'s repeating codes from start to end, exactly as listed;',
+      '  "" leaves a day as it is. No end given: last day of the month after start.',
+      '- In these four, replace is true only when the note says replace or overwrite.',
+    ] : []),
     '- set_non_official: mark days as non-official (public holidays and similar, which',
     '  count for payment), or unmark them with nonOfficial false.',
     '- set_shifts: a standing Smart Roster setting: the only shifts this person may be',
@@ -414,6 +432,12 @@ function buildPrompt(input, today) {
     '{"type":"set_code","staff":"s1","start":"<date>","end":"<date>","code":"<a duty code exactly as listed>"}',
     '{"type":"clear_days","staff":"s1","start":"<date>","end":"<date>"}',
     '{"type":"swap_duties","staffA":"s1","staffB":"s2","start":"<date>","end":"<date>"}',
+    ...(copying ? [
+      '{"type":"copy_week","week":"<date>","weeks":1,"start":null,"end":null,"people":null,"replace":false}',
+      '{"type":"copy_month","from":"YYYY-MM","to":"YYYY-MM","people":null,"replace":false}',
+      '{"type":"copy_person","staffFrom":"s1","staffTo":"s2","start":"<date>","end":"<date>","replace":false}',
+      '{"type":"repeat_pattern","staff":"s1","codes":["M","","N"],"start":"<date>","end":"<date>","replace":false}',
+    ] : []),
     '{"type":"set_non_official","start":"<date>","end":"<date>","nonOfficial":true}',
     '{"type":"set_shifts","staff":"s1","shifts":["night"]}',
     '{"type":"set_offs_per_week","min":2,"max":null}',
@@ -664,6 +688,49 @@ function checkAnswer(answer, input, today) {
         if (A.id === B.id) { note(`A swap named ${A.name} twice, so it was left out.`); break; }
         if (!okRange(raw.start, raw.end)) { note(`The swap between ${A.name} and ${B.name} had dates that did not make sense, so it was left out.`); break; }
         actions.push({ type: 'swap_duties', staffA: A.id, staffAName: A.name, staffB: B.id, staffBName: B.name, start: raw.start, end: raw.end });
+        break;
+      }
+      case 'copy_week': {
+        const weeks = Number.isInteger(raw.weeks) && raw.weeks >= 1 && raw.weeks <= 13 ? raw.weeks : null;
+        const datesOk = weeks ? true : okRange(raw.start, raw.end);
+        if (!okDate(raw.week) || !datesOk) { note('Copying a week had dates that did not make sense, so it was left out.'); break; }
+        const list = Array.isArray(raw.people) ? raw.people.map(find).filter(Boolean) : null;
+        if (Array.isArray(raw.people) && list.length < raw.people.length) unknownPeople += 1;
+        if (Array.isArray(raw.people) && !list.length) break;
+        actions.push({
+          type: 'copy_week', week: raw.week, weeks, start: weeks ? null : raw.start, end: weeks ? null : raw.end,
+          staffIds: list ? [...new Set(list.map((p) => p.id))] : null, replace: raw.replace === true,
+        });
+        break;
+      }
+      case 'copy_month': {
+        const ym = (v) => typeof v === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(v) && okDate(`${v}-01`);
+        if (!ym(raw.from) || !ym(raw.to) || raw.from === raw.to) { note('Copying a month had months that did not make sense, so it was left out.'); break; }
+        const list = Array.isArray(raw.people) ? raw.people.map(find).filter(Boolean) : null;
+        if (Array.isArray(raw.people) && list.length < raw.people.length) unknownPeople += 1;
+        if (Array.isArray(raw.people) && !list.length) break;
+        actions.push({ type: 'copy_month', fromMonth: raw.from, toMonth: raw.to, staffIds: list ? [...new Set(list.map((p) => p.id))] : null, replace: raw.replace === true });
+        break;
+      }
+      case 'copy_person': {
+        const A = find(raw.staffFrom), B = find(raw.staffTo);
+        if (!A || !B) { unknownPeople += 1; break; }
+        if (A.id === B.id) { note(`Copying duties named ${A.name} twice, so it was left out.`); break; }
+        if (!okRange(raw.start, raw.end)) { note(`Copying ${A.name}'s duties to ${B.name} had dates that did not make sense, so it was left out.`); break; }
+        actions.push({ type: 'copy_person', staffFrom: A.id, staffFromName: A.name, staffTo: B.id, staffToName: B.name, start: raw.start, end: raw.end, replace: raw.replace === true });
+        break;
+      }
+      case 'repeat_pattern': {
+        if (!who) break;
+        if (!okRange(raw.start, raw.end)) { note(`The pattern for ${who.name} had dates that did not make sense, so it was left out.`); break; }
+        const list = Array.isArray(raw.codes) ? raw.codes.slice(0, 56) : [];
+        const bad = list.filter((c) => c !== '' && !codeByText.get(c));
+        if (bad.length) { note(`The pattern for ${who.name} uses ${bad.map((c) => `"${cleanText(c, 20)}"`).join(', ')}, which ${bad.length === 1 ? 'is not one of' : 'are not'} this department's codes, so it was left out.`); break; }
+        if (!list.some((c) => c !== '')) break;
+        actions.push({
+          type: 'repeat_pattern', staffId: who.id, staffName: who.name, start: raw.start, end: raw.end, replace: raw.replace === true,
+          codeIds: list.map((c) => (c === '' ? '' : codeByText.get(c).id)), codes: list.map((c) => (c === '' ? '' : codeByText.get(c).code)),
+        });
         break;
       }
       case 'set_non_official': {
