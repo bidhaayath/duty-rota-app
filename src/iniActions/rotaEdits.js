@@ -2,7 +2,8 @@
    set_code         { staffId, start, end, codeId, code }
    clear_days       { staffId, start, end }
    swap_duties      { staffA, staffB, start, end }
-   set_non_official { start, end, nonOfficial }
+   set_non_official { start, end, nonOfficial, name? }
+   set_weekly_non_official { days }
 
    Each works out a plan first — what every day becomes, and which days are
    skipped and why — and both the checklist warnings and the save come from
@@ -19,10 +20,10 @@
    "changed duty" marks (cellMeta) are left exactly as they are.
 
    Marking non-official days follows tapping a date header in
-   DutyRotaOriginal.js (toggleNonOfficial): a Friday cannot be changed while
-   the Friday rule is on, because every Friday already counts. */
+   DutyRotaOriginal.js (toggleNonOfficial): a weekly day (every Friday, say)
+   cannot be changed one date at a time, because every one already counts. */
 
-import { entriesOf } from "../rotaCounts";
+import { entriesOf, isWeeklyNonOff, weeklyNonOffOf, weeklyWords, setWeeklyNonOff } from "../rotaCounts";
 import { employedOn } from "../rosterConfig";
 import { MAX_DAYS, daysIn } from "../monthBuild";
 import {
@@ -281,16 +282,27 @@ export const swapDuties = {
   apply: (d, l) => writeCells(d, staffOf(d, l.staffA) && staffOf(d, l.staffB) && l.staffA !== l.staffB ? planSwap(l, d).writes : []),
 };
 
-/* ── set_non_official ── */
-const FRIDAY = 5;
+/* ── set_non_official ──
+   Optional name: "Eid holiday". A name can sit on a weekly day too (a
+   Friday that is also National Day); it is shown, never counted. */
+const nameOf = (l) => (typeof l.name === "string" ? l.name.trim().slice(0, 60) : "");
 const planNonOfficial = (l, data) => {
   const list = new Set(data.nonOfficial || []);
-  const change = [], fridays = [];
+  const names = data.nonOfficialNames || {};
+  const name = nameOf(l);
+  const official = new Set(data.officialDates || []);
+  const change = [], weekly = [], renamed = [], once = [];
   datesFrom(l.start, l.end).forEach((date) => {
-    if (data.fridayRule && parseISO(date).getDay() === FRIDAY) { fridays.push(date); return; }
+    const keepName = l.nonOfficial ? (name ? name : (names[date] || "")) : "";
+    if ((names[date] || "") !== keepName && (l.nonOfficial || names[date])) renamed.push(date);
+    if (isWeeklyNonOff(data, date)) {
+      // A weekly day is made official just this once, or back again.
+      if (official.has(date) === l.nonOfficial) once.push(date); else weekly.push(date);
+      return;
+    }
     if (list.has(date) !== l.nonOfficial) change.push(date);
   });
-  return { change, fridays };
+  return { change, weekly, renamed, name, once };
 };
 
 export const setNonOfficial = {
@@ -300,38 +312,78 @@ export const setNonOfficial = {
   saved: setCode.saved,
 
   fromServer: (a) => (okRange(a) && typeof a.nonOfficial === "boolean"
-    ? { start: a.start, end: a.end, nonOfficial: a.nonOfficial } : null),
+    ? { start: a.start, end: a.end, nonOfficial: a.nonOfficial, ...(a.nonOfficial && nameOf(a) ? { name: nameOf(a) } : {}) } : null),
   span: (l) => [l.start, l.end],
   describe: (l, { sim }) => {
     const n = datesFrom(l.start, l.end).length;
     const p = planNonOfficial(l, sim);
     return {
       what: l.nonOfficial ? `Mark as non-official ${n === 1 ? "day" : "days"}` : `No longer non-official`,
-      when: rangeLabel(l.start, l.end),
-      details: n > 1 ? p.change.map(withWeekday) : [],
+      when: rangeLabel(l.start, l.end) + (p.name ? ` · named “${p.name}”` : ""),
+      details: n > 1 ? [...p.change, ...p.once].sort().map(withWeekday) : [],
     };
   },
 
   check: (l, { sim }) => {
     const p = planNonOfficial(l, sim);
+    const words = weeklyWords(weeklyNonOffOf(sim));
     const warnings = ["changes how duty on these days is counted for non-official day payment"];
-    if (p.fridays.length) {
-      warnings.push(l.nonOfficial
-        ? `${someDays(p.fridays)} already ${p.fridays.length === 1 ? "counts" : "count"}: every Friday is non-official while the Friday rule is on`
-        : `${someDays(p.fridays)} stays non-official: every Friday is, while the Friday rule is on (Settings)`);
+    if (p.weekly.length && l.nonOfficial) {
+      warnings.push(`${someDays(p.weekly)} already ${p.weekly.length === 1 ? "counts" : "count"}: every ${words} is non-official`);
     }
-    if (!p.change.length) {
-      return { blocked: l.nonOfficial ? "These days are already non-official." : "None of these days is marked non-official.", warnings: p.fridays.length ? warnings.slice(1) : [] };
+    if (p.once.length && !l.nonOfficial) {
+      warnings.push(`${someDays(p.once)} ${p.once.length === 1 ? "becomes" : "become"} official just this once, though every ${words} is non-official`);
+    }
+    if (!p.change.length && !p.once.length) {
+      if (p.renamed.length) return { warnings: p.weekly.length ? warnings.slice(1) : [] };
+      return { blocked: l.nonOfficial ? "These days are already non-official." : "None of these days is marked non-official.", warnings: p.weekly.length ? warnings.slice(1) : [] };
     }
     return { warnings };
   },
 
   apply: (d, l) => {
     const p = planNonOfficial(l, d);
-    if (!p.change.length) return d;
+    if (!p.change.length && !p.renamed.length && !p.once.length) return d;
     const set = new Set(d.nonOfficial || []);
     p.change.forEach((date) => (l.nonOfficial ? set.add(date) : set.delete(date)));
     d.nonOfficial = [...set].sort();
+    if (p.once.length) {
+      const off = new Set(d.officialDates || []);
+      p.once.forEach((date) => (l.nonOfficial ? off.delete(date) : off.add(date)));
+      d.officialDates = [...off].sort();
+    }
+    if (p.renamed.length) {
+      const names = { ...(d.nonOfficialNames || {}) };
+      p.renamed.forEach((date) => { if (l.nonOfficial && p.name) names[date] = p.name; else delete names[date]; });
+      d.nonOfficialNames = names;
+    }
     return d;
   },
+};
+
+/* ── set_weekly_non_official { days } ──
+   The weekdays that are non-official every week, all year: [5] is every
+   Friday, [5, 6] Friday and Saturday, [] none. */
+const okDays = (x) => Array.isArray(x) && x.length <= 7 && x.every((n) => Number.isInteger(n) && n >= 0 && n <= 6);
+export const setWeeklyNonOfficial = {
+  type: "set_weekly_non_official",
+  group: "rota",
+  savedAs: "rota",
+  saved: setCode.saved,
+
+  fromServer: (a) => (okDays(a.days) ? { days: [...new Set(a.days)].sort((x, y) => x - y) } : null),
+  span: () => null,
+  describe: (l) => ({
+    what: l.days.length ? `Every ${weeklyWords(l.days)} is non-official` : "No weekday is non-official every week",
+    when: "Every week",
+    details: [],
+  }),
+  check: (l, { sim }) => {
+    const now = weeklyNonOffOf(sim);
+    if (JSON.stringify(now) === JSON.stringify(l.days)) {
+      return { blocked: l.days.length ? `Every ${weeklyWords(l.days)} is already non-official.` : "No weekday is non-official every week already.", warnings: [] };
+    }
+    return { warnings: ["changes which days count for non-official day payment, on every week of the rota, past weeks included"] };
+  },
+  apply: (d, l) => setWeeklyNonOff(d, l.days),
 };

@@ -25,8 +25,9 @@ import LeaveTab, { LeavePrint, saveLeaveExcel } from "./LeaveTab";
    live in rotaCounts.js so Ini's month preview counts the same way. */
 import {
   FRIDAY, DUTY_CATS, isNonOff, leaveOn, codeByIdOf, entriesOf, cellEntries, isEmployedOn,
-  weekTotalsFor, dayCountFor,
+  weekTotalsFor, dayCountFor, isWeeklyNonOff, weeklyNonOffOf, weeklyWords, nonOffNameOf,
 } from "./rotaCounts";
+import NonOfficialTab, { HolidayIcon } from "./NonOfficialTab";
 import Dashboard from "./Dashboard";
 import StatsDashboard from "./StatsDashboard";
 import DateRangePicker from "./DateRangePicker";
@@ -736,6 +737,15 @@ const weekSegments = (staff, days) => {
 /* One code in an export legend: "M = Morning duty (08:00–16:00)", the
    hours only when the code has them (Duty Codes → Starts / Ends). */
 const legendOf = (c) => `${c.code} = ${c.label || c.code}${c.start && c.end ? ` (${c.start}–${c.end})` : ""}`;
+/* Named non-official days ("Eid holiday") in the range, for the line under
+   an export's legend: "Non-official days: 12 Dec Hospital anniversary · …".
+   Empty when none of the days has a name. */
+const DAY_FULL = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const nonOffName = (data, date) => (isNonOff(data, date) ? nonOffNameOf(data, date) : "");
+const namedDaysLine = (data, days) => {
+  const named = days.map((d) => [d, nonOffName(data, d)]).filter(([, n]) => n);
+  return named.length ? `Non-official days: ${named.map(([d, n]) => `${niceDate(d)} ${n}`).join(" · ")}` : "";
+};
 /* A person's break on one day, kept beside the note:
    cellMeta[date][staffId].breakTime = { start: "12:00", end: "13:00" }.
    breakOf gives "12:00–13:00", or "" when there is none. */
@@ -1544,6 +1554,7 @@ export default function DutyRota({ locked = false, features: viewerFeatures = nu
     { id: "smart", label: "Smart Roster", icon: Wand2 },
     { id: "leave", label: "Leave", icon: Plane },
     { id: "reports", label: "Reports", icon: BarChart3 },
+    { id: "nonofficial", label: "Non-official days", icon: HolidayIcon },
     { id: "settings", label: "Settings", icon: Settings },
     { id: "sep", divider: true },
     { id: "help", label: "Help", icon: HelpCircle },
@@ -2051,7 +2062,8 @@ export default function DutyRota({ locked = false, features: viewerFeatures = nu
           // The same legend as the printed rota, hours included.
           legend: `Legend: ${viewData.codes.map(legendOf).join(" · ")} · AL = Annual leave · MAT = Maternity · PML = Pre-maternity · EL = Emergency leave`
             + "\n👤 after a duty = changed at staff request · 💼 = changed by the manager · a red corner = a note or a change: hover the cell to read it"
-            + (rotaDays.some((dt) => viewData.staff.some((st) => breakOf(viewData, dt, st.id))) ? " · ☕ = break time" : ""),
+            + (rotaDays.some((dt) => viewData.staff.some((st) => breakOf(viewData, dt, st.id))) ? " · ☕ = break time" : "")
+            + (namedDaysLine(viewData, rotaDays) ? "\n" + namedDaysLine(viewData, rotaDays) : ""),
           deptName: viewData.title || "Rota",
           rangeLabel: rotaDays.length
             ? `${niceDate(rotaDays[0])} – ${niceDate(rotaDays[rotaDays.length - 1])}`
@@ -2063,6 +2075,7 @@ export default function DutyRota({ locked = false, features: viewerFeatures = nu
               dayName: DAY_NAMES[d.getDay()],
               dayLabel: `${d.getDate()} ${d.toLocaleString("en", { month: "short" })}`,
               nonOff: isNonOff(viewData, date),
+              name: nonOffName(viewData, date),
             };
           }),
           totalHeads: heads,
@@ -2249,6 +2262,7 @@ export default function DutyRota({ locked = false, features: viewerFeatures = nu
     { id: "smart", label: "Smart Roster", icon: Wand2 },
     { id: "leave", label: "Leave", icon: Plane },
     { id: "codes", label: "Duty Codes", icon: Palette },
+    { id: "nonofficial", label: "Non-official days", icon: HolidayIcon },
     { id: "settings", label: "Settings", icon: Settings },
     { id: "insights", label: "Insights", icon: Search },
     { id: "help", label: "Help", icon: HelpCircle },
@@ -2529,8 +2543,10 @@ export default function DutyRota({ locked = false, features: viewerFeatures = nu
           )
         )}
         {tab === "codes" && <DutyCodesTab data={data} update={update} canEdit={!(editBlocked || currentDeptLocked || viewOnlyRole)} />}
+        {tab === "nonofficial" && <NonOfficialTab data={data} update={update} canEdit={!(editBlocked || currentDeptLocked || viewOnlyRole)} />}
         {tab === "settings" && <SettingsTab data={data} update={update} canUseLogo={features ? features.company_logo : true}
-          orgName={effectiveOrgName} onSaveOrgName={onSaveOrgName} canEditOrgName={canEditOrgName && !viewOnlyRole && !locked && ownsThisOrg} />}
+          orgName={effectiveOrgName} onSaveOrgName={onSaveOrgName} canEditOrgName={canEditOrgName && !viewOnlyRole && !locked && ownsThisOrg}
+          onOpenNonOfficial={() => setTab("nonofficial")} />}
         {tab === "leave" && (
           <LeaveTab data={data} update={update} staffEditable={staffEditable}
             canEdit={!(editBlocked || currentDeptLocked || viewOnlyRole)}
@@ -3751,7 +3767,16 @@ function WeekRota({ data, update, staffEditable = () => true, weekStart, setWeek
   };
 
   const toggleNonOfficial = (date) => {
-    if (data.fridayRule && parseD(date).getDay() === FRIDAY) return;
+    // A weekly day (every Friday, say) is made official just this once, or back.
+    if (isWeeklyNonOff(data, date)) {
+      update((d) => {
+        const off = new Set(d.officialDates || []);
+        if (off.has(date)) off.delete(date); else off.add(date);
+        d.officialDates = [...off].sort();
+        return d;
+      });
+      return;
+    }
     update((d) => {
       d.nonOfficial = d.nonOfficial.includes(date)
         ? d.nonOfficial.filter((x) => x !== date)
@@ -3843,7 +3868,7 @@ function WeekRota({ data, update, staffEditable = () => true, weekStart, setWeek
       )}
       <span className="rota-goldchip" role="button" tabIndex={0} aria-expanded={goldOpen} aria-label="Gold days are non-official"
         onClick={() => setGoldOpen((v) => !v)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setGoldOpen((v) => !v); } }}
-        title={`Gold headers are non-official days${data.fridayRule ? " (all Fridays, plus any date you tap to toggle)" : " (tap a day header to toggle)"}. Duty on those days counts for payment.`}
+        title={`Gold headers are non-official days${weeklyNonOffOf(data).length ? ` (every ${weeklyWords(weeklyNonOffOf(data))}, plus any date you tap to toggle)` : " (tap a day header to toggle)"}. Duty on those days counts for payment.`}
         style={{ alignItems: "center", justifyContent: "center", gap: 6, padding: "5px 10px", borderRadius: 999, fontSize: 12, fontWeight: 600,
           background: "#FFF0CF", border: "1px solid #E6C27A", color: "#7A4F00", cursor: "pointer" }}>
         <Coins size={13} /> <span className="rota-chiplabel">Gold = non-official</span>
@@ -4030,7 +4055,7 @@ function WeekRota({ data, update, staffEditable = () => true, weekStart, setWeek
       <div className={"rota-goldnote" + (goldOpen ? " rota-goldnote-open" : "")} style={{ fontSize: 12.5, color: T.inkSoft, display: "flex", alignItems: "flex-start", gap: 6, lineHeight: 1.5 }}>
         <Coins size={13} color={T.sand} style={{ flexShrink: 0, marginTop: 2 }} />
         <span style={{ minWidth: 0 }}>
-          Gold headers are <strong>non-official days</strong>{data.fridayRule ? " (all Fridays, plus any date you tap to toggle)" : " (tap a day header to toggle)"}. Duty on those days counts for payment.
+          Gold headers are <strong>non-official days</strong>{weeklyNonOffOf(data).length ? ` (every ${weeklyWords(weeklyNonOffOf(data))}, plus any date you tap to toggle)` : " (tap a day header to toggle)"}. Duty on those days counts for payment.
         </span>
       </div>
 
@@ -4101,14 +4126,18 @@ function WeekRota({ data, update, staffEditable = () => true, weekStart, setWeek
               {days.map((date) => {
                 const d = parseD(date);
                 const nonOff = isNonOff(data, date);
-                const lockedFriday = data.fridayRule && d.getDay() === FRIDAY;
+                const weeklyDay = isWeeklyNonOff(data, date);
+                const dayName = nonOffName(data, date);
                 return (
-                  <th key={date} style={{ ...th, textAlign: "center", cursor: lockedFriday ? "default" : "pointer", background: nonOff ? "#FBF1DC" : "#fff" }}
-                    title={lockedFriday ? "Friday — always non-official (change in Settings)" : "Tap to toggle non-official day"}
+                  <th key={date} style={{ ...th, textAlign: "center", cursor: "pointer", background: nonOff ? "#FBF1DC" : "#fff" }}
+                    title={(dayName ? dayName + " · " : "") + (weeklyDay
+                      ? (nonOff ? `Every ${DAY_FULL[d.getDay()]} is non-official. Tap to make just this one official.` : `Made official this time. Tap to make it non-official again, like every ${DAY_FULL[d.getDay()]}.`)
+                      : "Tap to toggle non-official day")}
                     onClick={() => toggleNonOfficial(date)}>
                     <div style={{ fontWeight: 700, color: nonOff ? "#A5731B" : T.inkSoft }}>{DAY_NAMES[d.getDay()]}</div>
                     <div style={{ fontSize: 10.5, fontWeight: 500 }}>{d.getDate()} {d.toLocaleString("en", { month: "short" })}</div>
                     {nonOff && <div className="rota-nonoff-word" style={{ fontSize: 9.5, fontWeight: 800, color: "#A5731B" }}>NON-OFFICIAL</div>}
+                    {dayName && <div className="rota-dayname" style={{ fontSize: 9.5, fontWeight: 700, color: "#7A4F00", maxWidth: 96, whiteSpace: "normal", wordBreak: "break-word", margin: "1px auto 0", lineHeight: 1.15, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>{dayName}</div>}
                   </th>
                 );
               })}
@@ -4556,7 +4585,7 @@ function Records({ data, range, setRange, onExport }) {
                         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                           {r.nonOfficialDates.map((x) => (
                             <span key={x.date} style={{ background: "#fff", border: `1px solid #E7D9B8`, borderRadius: 8, padding: "4px 10px", fontSize: 12.5 }}>
-                              {niceDate(x.date)} · <strong>{x.code}</strong>{parseD(x.date).getDay() === FRIDAY ? " (Friday)" : ""}
+                              {niceDate(x.date)} · <strong>{x.code}</strong>{nonOffName(data, x.date) ? ` (${nonOffName(data, x.date)})` : parseD(x.date).getDay() === FRIDAY ? " (Friday)" : ""}
                             </span>
                           ))}
                         </div>
@@ -4845,6 +4874,7 @@ function RotaPrint({ data, days, rotaOnly = false, orientation = null, cols = { 
                       {DAY_NAMES[d.getDay()]}<br />
                       <span style={{ fontWeight: 500 }}>{d.getDate()} {d.toLocaleString("en", { month: "short" })}</span>
                       {nonOff && <><br /><span style={{ fontSize: 8.5, color: "#8A5E10" }}>NON-OFFICIAL</span></>}
+                      {nonOffName(data, date) && <><br /><span style={{ fontSize: 8, fontWeight: 600, color: "#6B4708" }}>{nonOffName(data, date)}</span></>}
                     </>
                   )}
                 </th>
@@ -5027,6 +5057,7 @@ function RotaPrint({ data, days, rotaOnly = false, orientation = null, cols = { 
       </table>
       <div style={{ fontSize: 10, color: "#666", marginTop: 8 }}>
         Legend: {data.codes.map(legendOf).join(" · ")} · AL = Annual leave · MAT = Maternity · PML = Pre-maternity · EL = Emergency leave
+        {namedDaysLine(data, days) && <><br /><strong style={{ color: "#6B4708" }}>{namedDaysLine(data, days)}</strong></>}
         <br />A mark in the corner of a duty = changed duty ·{" "}
         <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 11, height: 11, borderRadius: "50%", border: `1px solid ${EXCHANGE_BY.staff.color}`, verticalAlign: "middle" }}><User size={7} strokeWidth={2.6} color={EXCHANGE_BY.staff.color} /></span>{" "}at staff request ·{" "}
         <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 11, height: 11, borderRadius: "50%", border: `1px solid ${EXCHANGE_BY.manager.color}`, verticalAlign: "middle" }}><Briefcase size={7} strokeWidth={2.6} color={EXCHANGE_BY.manager.color} /></span>{" "}by the manager
@@ -5131,7 +5162,7 @@ function RecordsPrint({ data, from, to }) {
                 <tr key={r.staff.id}>
                   <td style={{ ...ptd, textAlign: "left", fontWeight: 700 }}>{displayName(r.staff)}</td>
                   <td style={{ ...ptd, textAlign: "left", whiteSpace: "normal" }}>
-                    {r.nonOfficialDates.map((x) => `${niceDate(x.date)} (${x.code}${parseD(x.date).getDay() === FRIDAY ? ", Fri" : ""})`).join(" · ")}
+                    {r.nonOfficialDates.map((x) => `${niceDate(x.date)} (${x.code}${nonOffName(data, x.date) ? `, ${nonOffName(data, x.date)}` : parseD(x.date).getDay() === FRIDAY ? ", Fri" : ""})`).join(" · ")}
                   </td>
                   <td style={{ ...ptd, fontWeight: 800 }}>{r.nonOfficialDuty}</td>
                 </tr>
@@ -6538,7 +6569,7 @@ function HelpTab({ data }) {
   );
 }
 
-function SettingsTab({ data, update, canUseLogo = true, orgName = "", onSaveOrgName = null, canEditOrgName = false }) {
+function SettingsTab({ data, update, canUseLogo = true, orgName = "", onSaveOrgName = null, canEditOrgName = false, onOpenNonOfficial = null }) {
   // Kept in local state with its own Save button because this one field lives
   // in the organisations table, not in rota_data — it cannot ride along with
   // the rota's autosave like everything else on this tab.
@@ -6554,23 +6585,6 @@ function SettingsTab({ data, update, canUseLogo = true, orgName = "", onSaveOrgN
     if (ok) { setOrgSaved(true); setTimeout(() => setOrgSaved(false), 2500); }
     else alert("Could not save the organisation name. Please check your connection and try again.");
   };
-  const [nd, setNd] = useState({ from: "", to: "" });
-
-  const addRange = () => {
-    const from = nd.from, to = nd.to || nd.from;
-    if (!from || to < from) return;
-    update((d) => {
-      datesBetween(from, to).forEach((date) => {
-        if (d.fridayRule && parseD(date).getDay() === FRIDAY) return; // already covered
-        if (!d.nonOfficial.includes(date)) d.nonOfficial.push(date);
-      });
-      d.nonOfficial.sort();
-      return d;
-    });
-    setNd({ from: "", to: "" });
-  };
-  const removeDate = (date) => update((d) => { d.nonOfficial = d.nonOfficial.filter((x) => x !== date); return d; });
-  const clearAll = () => update((d) => { d.nonOfficial = []; return d; });
 
 
   return (
@@ -6774,38 +6788,17 @@ function SettingsTab({ data, update, canUseLogo = true, orgName = "", onSaveOrgN
         </div>
       </Card>
 
+      {/* Non-official days moved to a screen of their own, because managers
+          use them far more often than anything else here. */}
       <h2 style={{ margin: "6px 0 0", fontFamily: "'Plus Jakarta Sans', Inter, sans-serif", fontSize: 17 }}>Non-official days</h2>
       <Card>
-        <label style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, fontWeight: 600, cursor: "pointer" }}>
-          <input type="checkbox" checked={data.fridayRule}
-            onChange={(e) => update((d) => { d.fridayRule = e.target.checked; return d; })}
-            style={{ accentColor: T.lagoon, width: 16, height: 16 }} />
-          All Fridays are non-official days
-        </label>
-        <div style={{ fontSize: 12.5, color: T.inkSoft, marginTop: 6, marginBottom: 14 }}>
-          {data.fridayRule
-            ? "Fridays are marked automatically. Turn this off if you want to pick Fridays individually."
-            : "Fridays are treated like any other day — tap day headers or add dates below to mark non-official days."}
-        </div>
-
-        <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 8 }}>Add non-official dates (single day or range)</div>
-        <div style={{ display: "flex", gap: 8, alignItems: "flex-end", flexWrap: "wrap" }}>
-          <Field label="From"><input type="date" style={{ ...inputStyle, width: "auto" }} value={nd.from} onChange={(e) => setNd({ ...nd, from: e.target.value })} /></Field>
-          <Field label="To (optional)"><input type="date" style={{ ...inputStyle, width: "auto" }} value={nd.to} onChange={(e) => setNd({ ...nd, to: e.target.value })} /></Field>
-          <Btn small onClick={addRange} disabled={!nd.from || (nd.to && nd.to < nd.from)}><Plus size={13} /> Add</Btn>
-          {data.nonOfficial.length > 0 && <Btn kind="danger" small onClick={clearAll}><Trash2 size={13} /> Clear all</Btn>}
-        </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
-          {data.nonOfficial.length === 0 && <span style={{ fontSize: 13, color: T.inkSoft }}>No extra dates added yet.</span>}
-          {data.nonOfficial.map((date) => (
-            <span key={date} style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "#FBF1DC", border: "1px solid #E7D9B8", borderRadius: 8, padding: "5px 10px", fontSize: 12.5, fontWeight: 600, color: "#A5731B" }}>
-              {niceDate(date)}
-              <button onClick={() => removeDate(date)} style={{ background: "none", border: "none", cursor: "pointer", color: "#A5731B", display: "flex", padding: 0 }}><X size={13} /></button>
-            </span>
-          ))}
-        </div>
-        <div style={{ fontSize: 12, color: T.inkSoft, marginTop: 10 }}>
-          Duty worked on a non-official day counts toward payment.
+        <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+          <span style={{ flex: "1 1 260px", fontSize: 13.5, color: T.inkSoft }}>
+            {weeklyNonOffOf(data).length ? `Every ${weeklyWords(weeklyNonOffOf(data))}` : "No weekly day"}
+            {(data.nonOfficial || []).length ? `, plus ${data.nonOfficial.length} marked ${data.nonOfficial.length === 1 ? "date" : "dates"}` : ""}.
+            {" "}Non-official days now have their own screen in the menu.
+          </span>
+          {onOpenNonOfficial && <Btn small onClick={onOpenNonOfficial}><HolidayIcon size={13} /> Open Non-official days</Btn>}
         </div>
       </Card>
 

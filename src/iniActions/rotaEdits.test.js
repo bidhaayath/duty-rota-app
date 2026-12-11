@@ -134,7 +134,7 @@ describe("swap_duties", () => {
 });
 
 describe("set_non_official", () => {
-  test("marks days, leaving Fridays alone while the Friday rule is on", () => {
+  test("marks days, leaving Fridays alone while every Friday is non-official", () => {
     const [l] = checkLines(read([{ type: "set_non_official", start: "2026-11-05", end: "2026-11-07", nonOfficial: true }]), { data: makeData() });
     expect(l.words.details).toEqual(["Thu 5 Nov", "Sat 7 Nov"]);
     expect(text(l)).toMatch(/non-official day payment/);
@@ -147,9 +147,50 @@ describe("set_non_official", () => {
     expect(save(makeData(), [off]).nonOfficial).toEqual([]);
     const [again] = checkLines(read([{ type: "set_non_official", start: "2026-11-10", end: "2026-11-10", nonOfficial: true }]), { data: makeData() });
     expect(again.blocked).toBe("These days are already non-official.");
+    // A Friday can be made official just this once, and back again.
     const [friday] = checkLines(read([{ type: "set_non_official", start: "2026-11-06", end: "2026-11-06", nonOfficial: false }]), { data: makeData() });
-    expect(friday.blocked).toBe("None of these days is marked non-official.");
-    expect(text(friday)).toMatch(/Friday rule is on/);
+    expect(friday.blocked).toBeFalsy();
+    expect(text(friday)).toMatch(/Fri 6 Nov becomes official just this once, though every Friday is non-official/);
+    const once = save(makeData(), [friday]);
+    expect(once.officialDates).toEqual(["2026-11-06"]);
+    expect(once.nonOfficial).toEqual(["2026-11-10"]);
+    const [back] = checkLines(read([{ type: "set_non_official", start: "2026-11-06", end: "2026-11-06", nonOfficial: true }]), { data: once });
+    expect(save(once, [back]).officialDates).toEqual([]);
+  });
+
+  test("names days, and renaming an already non-official day is not blocked", () => {
+    const [l] = checkLines(read([{ type: "set_non_official", start: "2026-11-10", end: "2026-11-10", nonOfficial: true, name: "Eid holiday" }]), { data: makeData() });
+    expect(l.blocked).toBeFalsy();
+    expect(l.words.when).toMatch(/Eid holiday/);
+    const after = save(makeData(), [l]);
+    expect(after.nonOfficialNames).toEqual({ "2026-11-10": "Eid holiday" });
+    expect(after.nonOfficial).toEqual(["2026-11-10"]);
+    // A Friday is already non-official, but it can still carry a name.
+    const [fri] = checkLines(read([{ type: "set_non_official", start: "2026-11-06", end: "2026-11-06", nonOfficial: true, name: "National Day" }]), { data: makeData() });
+    expect(fri.blocked).toBeFalsy();
+    const f = save(makeData(), [fri]);
+    expect(f.nonOfficial).toEqual(["2026-11-10"]);
+    expect(f.nonOfficialNames["2026-11-06"]).toBe("National Day");
+    // Unmarking takes the name away too.
+    const named = { ...makeData(), nonOfficialNames: { "2026-11-10": "Eid holiday" } };
+    const [off] = checkLines(read([{ type: "set_non_official", start: "2026-11-10", end: "2026-11-10", nonOfficial: false }]), { data: named });
+    expect(save(named, [off]).nonOfficialNames).toEqual({});
+  });
+});
+
+describe("set_weekly_non_official", () => {
+  test("sets the weekdays, keeps fridayRule in step, blocks when unchanged", () => {
+    const [l] = checkLines(read([{ type: "set_weekly_non_official", days: [6, 5] }]), { data: makeData() });
+    expect(l.words.what).toBe("Every Friday and Saturday is non-official");
+    const after = save(makeData(), [l]);
+    expect(after.weeklyNonOfficial).toEqual([5, 6]);
+    expect(after.fridayRule).toBe(true);
+    const [same] = checkLines(read([{ type: "set_weekly_non_official", days: [5] }]), { data: makeData() });
+    expect(same.blocked).toBe("Every Friday is already non-official.");
+    const [none] = checkLines(read([{ type: "set_weekly_non_official", days: [] }]), { data: makeData() });
+    const n = save(makeData(), [none]);
+    expect(n.weeklyNonOfficial).toEqual([]);
+    expect(n.fridayRule).toBe(false);
   });
 });
 

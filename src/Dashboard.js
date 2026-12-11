@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { Users, ChevronLeft, ChevronRight, Plus, User, X } from "lucide-react";
+import { Users, ChevronLeft, ChevronRight, Plus, User, X, ArrowLeftRight } from "lucide-react";
 import supabase from "./supabaseClient";
 import YourAccount from "./YourAccount";
 import { ownedByMe } from "./deptAllowance";
@@ -189,11 +189,20 @@ export default function Dashboard({
         // that is non-official in one and ordinary in the other.
         onCall: rota.onCall || {},
         /* This person's breaks only ("12:00–13:00" by date), taken from the
-           rota's cell details. Nothing else in there (notes, change marks)
-           is copied onto Home. */
+           rota's cell details. Notes are not copied onto Home; this
+           person's own change marks are, just below. */
         breaks: Object.fromEntries(Object.entries(rota.cellMeta || {}).map(([day, byStaff]) => {
           const b = byStaff && byStaff[mine.id] && byStaff[mine.id].breakTime;
           return b && b.start && b.end ? [day, `${b.start}–${b.end}`] : null;
+        }).filter(Boolean)),
+        /* This person's exchanged duties only, by date: what the day was
+           before it was changed, and who asked for the change. */
+        changes: Object.fromEntries(Object.entries(rota.cellMeta || {}).map(([day, byStaff]) => {
+          const x = byStaff && byStaff[mine.id] && byStaff[mine.id].exchange;
+          if (!x) return null;
+          const was = (x.originalEntries && x.originalEntries.length) ? x.originalEntries.map((e) => e.code)
+            : (x.originalCode ? [x.originalCode] : []);
+          return [day, { by: x.requestedBy === "manager" ? "manager" : "staff", was }];
         }).filter(Boolean)),
         posts: rota.posts || [],
         /* The department's own switches. This screen reads the saved rota
@@ -205,6 +214,12 @@ export default function Dashboard({
         splitEnabled: !!rota.splitEnabled,
         nonOfficial: rota.nonOfficial || [],
         fridayRule: rota.fridayRule !== false,
+        // The weekdays that are non-official every week. Older rotas have
+        // only fridayRule, which reads as every Friday unless switched off.
+        weeklyNonOfficial: Array.isArray(rota.weeklyNonOfficial) ? rota.weeklyNonOfficial
+          : (rota.fridayRule !== false ? [5] : []),
+        nonOfficialNames: rota.nonOfficialNames || {},
+        officialDates: rota.officialDates || [],
       };
     }).filter(Boolean);
   }, [departments, rotasByDept, email]);
@@ -222,11 +237,19 @@ export default function Dashboard({
     return [];
   };
 
-  const FRIDAY = 5;
-  /* A non-official day is set per department: every Friday when the
-     Friday rule is on, plus any date the manager marked. */
+  /* An exchanged day: { by: "staff"|"manager", was: "M + E" | "" }. */
+  const changeOf = (m, dateStr) => {
+    const c = (m.changes || {})[dateStr];
+    if (!c) return null;
+    const was = c.was.map((id) => { const code = m.codes.find((x) => x.id === id); return code ? code.code : ""; }).filter(Boolean).join(" + ");
+    return { by: c.by, was };
+  };
+  const changeWords = (c) => `${c.was ? `Was ${c.was}` : "Was a blank day"} · ${c.by === "manager" ? "changed by the manager" : "requested by staff"}`;
+
+  /* A non-official day is set per department: the weekdays it chose
+     (every Friday, say), plus any date the manager marked. */
   const isNonOfficial = (m, dateStr) =>
-    (m.fridayRule && new Date(dateStr + "T00:00:00").getDay() === FRIDAY) ||
+    (m.weeklyNonOfficial.includes(new Date(dateStr + "T00:00:00").getDay()) && !m.officialDates.includes(dateStr)) ||
     (m.nonOfficial || []).includes(dateStr);
 
   /* Everything known about one day, across every department the person
@@ -236,8 +259,12 @@ export default function Dashboard({
     const duties = [];
     let anyNonOfficial = false;
     let anyOnCall = false;
+    const names = [];
     myMemberships.forEach((m) => {
       const nonOff = isNonOfficial(m, dateStr);
+      // The day's name, such as "Eid holiday", once however many departments use it.
+      const dayName = nonOff ? m.nonOfficialNames[dateStr] : "";
+      if (dayName && !names.includes(dayName)) names.push(dayName);
       const onCall = (m.onCall || {})[dateStr] === m.staffId;
       if (nonOff) anyNonOfficial = true;
       if (onCall) anyOnCall = true;
@@ -274,6 +301,8 @@ export default function Dashboard({
           time: code && code.start && code.end ? `${code.start}–${code.end}` : "",
           // The day's break, shown with the first duty of the day.
           brk: ei === 0 ? ((m.breaks || {})[dateStr] || "") : "",
+          // An exchanged day, told once with its first duty.
+          change: ei === 0 ? changeOf(m, dateStr) : null,
           // The post id from the department list, resolved to a name below.
           post: entry.post || "",
           color: code ? code.color : T.mist,
@@ -292,7 +321,7 @@ export default function Dashboard({
         });
       }
     });
-    return { duties, anyNonOfficial, anyOnCall };
+    return { duties, anyNonOfficial, anyOnCall, names };
   };
 
   const grid = monthGrid(view.year, view.month);
@@ -413,7 +442,7 @@ export default function Dashboard({
   }
   const monthTotals = { morning: 0, afternoon: 0, evening: 0, night: 0, off: 0 };
   myMemberships.forEach((m) => {
-    const t = weekTotalsFor({ codes: m.codes, cells: m.cells, nonOfficial: m.nonOfficial, fridayRule: m.fridayRule }, m.me, monthDays);
+    const t = weekTotalsFor({ codes: m.codes, cells: m.cells, nonOfficial: m.nonOfficial, fridayRule: m.fridayRule, weeklyNonOfficial: m.weeklyNonOfficial, officialDates: m.officialDates }, m.me, monthDays);
     Object.keys(monthTotals).forEach((k) => { monthTotals[k] += t[k] || 0; });
   });
   const showEvening = monthTotals.evening > 0 || myMemberships.some((m) => m.eveningEnabled);
@@ -500,6 +529,9 @@ export default function Dashboard({
           .edr-day { min-height: 44px !important; padding: 3px !important; border-radius: 8px !important; gap: 2px !important; }
           .edr-num { font-size: 10.5px !important; height: 16px !important; min-width: 16px !important; }
           .edr-day .edr-daychip { height: 16px !important; font-size: 9.5px !important; border-radius: 5px !important; }
+          .edr-dayname { font-size: 8px !important; -webkit-line-clamp: 1 !important; }
+          .edr-xchg { width: 13px !important; height: 13px !important; }
+          .edr-xwas { display: none; }
           .edr-today-code { min-width: 52px !important; height: 52px !important; font-size: 22px !important; border-radius: 15px !important; }
           .edr-cal-dow { font-size: 10px !important; }
           .edr-rings { gap: 4px; }
@@ -544,7 +576,13 @@ export default function Dashboard({
               Today
               {todayInfo.anyNonOfficial && <span style={{ padding: "1px 7px", borderRadius: 999, background: "#FFE3A3", color: "#5C3B00", letterSpacing: 0, textTransform: "none", fontWeight: 700 }}>Non-official</span>}
               {todayInfo.anyOnCall && <span style={{ padding: "1px 7px", borderRadius: 999, background: "#F3D9A4", color: "#5C3F08", letterSpacing: 0, textTransform: "none", fontWeight: 700 }}>On call</span>}
+              {lead && lead.change && (
+                <span title={changeWords(lead.change)} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "1px 7px", borderRadius: 999, background: "#E7F0FA", color: "#2F6DB5", letterSpacing: 0, textTransform: "none", fontWeight: 700, whiteSpace: "nowrap" }}>
+                  <ArrowLeftRight size={11} strokeWidth={2.6} aria-hidden="true" /> Exchanged<span className="edr-xwas"> · {lead.change.was ? `was ${lead.change.was}` : "was blank"}</span>
+                </span>
+              )}
             </span>
+            {todayInfo.names.length > 0 && <span style={{ fontSize: 13, fontWeight: 700, color: "#FFE3A3" }}>{todayInfo.names.join(" · ")}</span>}
             <span style={{ fontFamily: H, fontSize: 17, fontWeight: 800, lineHeight: 1.2 }}>{lead ? (lead.label || lead.text) : "Nothing rostered"}</span>
             <span style={{ fontSize: 12, color: "#CDEBF4", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {lead ? [lead.time, lead.deptName, leadPost].filter(Boolean).join(" · ") : (myMemberships.length ? "No duty in your name today" : "Duties appear when a staff row carries your login email")}
@@ -604,6 +642,7 @@ export default function Dashboard({
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, fontSize: 11.5, color: T.inkSoft }}>
             <span style={{ display: "flex", alignItems: "center", gap: 5 }}><span aria-hidden="true" style={{ width: 12, height: 12, borderRadius: 3, background: "#FFF0CF", border: "1px solid #E6C27A" }} />Non-official</span>
             <span style={{ display: "flex", alignItems: "center", gap: 5 }}><span aria-hidden="true" style={{ width: 12, height: 12, borderRadius: 3, border: "2px solid #0D4F61", boxSizing: "border-box" }} />Today</span>
+            <span style={{ display: "flex", alignItems: "center", gap: 5 }}><span aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 14, height: 14, borderRadius: 999, background: "#E7F0FA", color: "#2F6DB5" }}><ArrowLeftRight size={9} strokeWidth={2.6} /></span>Exchanged</span>
           </div>
         </div>
         <div className="edr-cal-grid" style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 6 }}>
@@ -622,7 +661,8 @@ export default function Dashboard({
             const nonOff = info.anyNonOfficial && inMonth;
             return (
               <button key={ds} type="button" className="edr-day" aria-pressed={isSelected}
-                aria-label={niceFullDate(ds) + (duties.length ? ", " + duties.map((d) => d.label || d.text).join(", ") : "") + (info.anyNonOfficial ? ", non-official day" : "")}
+                aria-label={niceFullDate(ds) + (duties.length ? ", " + duties.map((d) => d.label || d.text).join(", ") : "") + (info.anyNonOfficial ? ", non-official day" : "") + (info.names.length ? ", " + info.names.join(", ") : "") + (duties.some((x) => x.change) ? ", duty exchanged" : "")}
+                title={info.names.length ? info.names.join(" · ") : undefined}
                 onClick={() => {
                   if (!inMonth) setView({ year: date.getFullYear(), month: date.getMonth() });
                   setSelected(ds);
@@ -641,12 +681,25 @@ export default function Dashboard({
                     fontSize: 12, fontWeight: isToday ? 700 : 600, fontVariantNumeric: "tabular-nums",
                     background: isToday ? "#0D4F61" : "transparent", color: isToday ? "#fff" : nonOff ? "#7A4F00" : T.ink,
                   }}>{date.getDate()}</span>
-                  {info.anyOnCall && <span title="On call" style={{ fontSize: 8.5, fontWeight: 800, color: "#5C3F08", background: "#F3D9A4", borderRadius: 4, padding: "2px 3px", lineHeight: 1 }}>OC</span>}
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+                    {duties.some((x) => x.change) && (
+                      <span className="edr-xchg" title={changeWords(duties.find((x) => x.change).change)} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 16, height: 16, borderRadius: 999, background: "#E7F0FA", color: "#2F6DB5" }}>
+                        <ArrowLeftRight size={10} strokeWidth={2.6} aria-hidden="true" />
+                      </span>
+                    )}
+                    {info.anyOnCall && <span title="On call" style={{ fontSize: 8.5, fontWeight: 800, color: "#5C3F08", background: "#F3D9A4", borderRadius: 4, padding: "2px 3px", lineHeight: 1 }}>OC</span>}
+                  </span>
                 </span>
                 {duties.slice(0, 2).map((duty, i) => (
                   <span key={i} className="edr-daychip" style={chip(duty.color, { height: 20, borderRadius: 6, padding: "0 4px", fontSize: 11, overflow: "hidden", whiteSpace: "nowrap" })}>{duty.text}</span>
                 ))}
                 {duties.length > 2 && <span style={{ fontSize: 9.5, color: T.inkSoft, textAlign: "center" }}>+{duties.length - 2}</span>}
+                {/* The day's name ("Eid holiday"), shortened to fit; the full name is in the day's box. */}
+                {nonOff && info.names.length > 0 && (
+                  <span className="edr-dayname" style={{ fontSize: 9.5, lineHeight: 1.15, fontWeight: 700, color: "#7A4F00", overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", wordBreak: "break-word" }}>
+                    {info.names[0]}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -702,6 +755,7 @@ export default function Dashboard({
                 {selectedInfo.anyNonOfficial ? "Non-official day" : selected === todayStr ? "Today" : "Official day"}{selectedInfo.anyOnCall ? " · On call" : ""}
               </span>
               <h3 style={{ margin: 0, fontFamily: H, fontSize: 14.5, fontWeight: 800 }}>{niceFullDate(selected)}</h3>
+              {selectedInfo.names.length > 0 && <span style={{ fontSize: 12.5, fontWeight: 700, color: "#7A4F00" }}>{selectedInfo.names.join(" · ")}</span>}
             </div>
             <button type="button" aria-label="Close day details" onClick={() => setSelected(null)} style={{
               flex: "none", width: 26, height: 26, padding: 0, borderRadius: "50%", border: "none", background: "rgba(14,58,71,0.08)", color: T.ink,
@@ -723,6 +777,11 @@ export default function Dashboard({
                 </span>
                 {d.brk && <span style={{ alignSelf: "flex-start", fontSize: 11, fontWeight: 700, color: T.ink, background: "rgba(14,58,71,0.08)", borderRadius: 999, padding: "1px 8px" }}>Break {d.brk}</span>}
                 {d.nonOfficial && WORKED(d.counts) && <span style={{ fontSize: 11, color: "#7A4F00", fontWeight: 600 }}>Counts for non-official payment</span>}
+                {d.change && (
+                  <span style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11, fontWeight: 700, color: "#2F6DB5", background: "#E7F0FA", borderRadius: 999, padding: "2px 8px" }}>
+                    <ArrowLeftRight size={11} strokeWidth={2.6} aria-hidden="true" /> Exchanged · {changeWords(d.change)}
+                  </span>
+                )}
               </span>
             </div>
           ))}

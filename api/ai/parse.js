@@ -1,5 +1,5 @@
 /* POST /api/ai/parse
-   body: { departmentId, text, from, to, staff, leaveTypes, codes, shifts, fridayRule, seniorTerm }
+   body: { departmentId, text, from, to, staff, leaveTypes, codes, shifts, fridayRule, weekly, seniorTerm }
 
    Ini, the rota assistant. Turns a manager's plain-language note into a list
    of ACTIONS (add leave, add a request, put an exact code in cells, clear
@@ -159,6 +159,10 @@ function readInput(body) {
       departmentId: b.departmentId, text, from: b.from, to: b.to,
       staff, leaveTypes, codes, shifts: shifts.length ? shifts : ['morning', 'afternoon', 'night'],
       fridayRule: b.fridayRule === true,
+      // Weekdays that are non-official every week (0 Sunday … 6 Saturday).
+      weekly: Array.isArray(b.weekly)
+        ? [...new Set(b.weekly.filter((n) => Number.isInteger(n) && n >= 0 && n <= 6))].sort()
+        : (b.fridayRule === true ? [5] : []),
       // The ward's own word for the person in charge of a shift ("Senior",
       // "In-charge", "Sister"). Only used so Ini understands the note.
       seniorTerm: cleanText(b.seniorTerm, 30) || 'Senior',
@@ -218,7 +222,8 @@ function buildSchema(input) {
     obj('add_request', { staff: staffRef, date, duty: { type: 'string', enum: DUTIES } }),
     obj('clear_days', { staff: staffRef, start: date, end: date }),
     obj('swap_duties', { staffA: staffRef, staffB: staffRef, start: date, end: date }),
-    obj('set_non_official', { start: date, end: date, nonOfficial: { type: 'boolean' } }),
+    obj('set_non_official', { start: date, end: date, nonOfficial: { type: 'boolean' }, name: { anyOf: [{ type: 'string' }, { type: 'null' }] } }),
+    obj('set_weekly_non_official', { days: { type: 'array', items: { type: 'integer' } } }),
     obj('set_shifts', { staff: staffRef, shifts: { type: 'array', items: { type: 'string', enum: SHIFTS } } }),
     obj('set_offs_per_week', {
       min: { anyOf: [{ type: 'integer' }, { type: 'null' }] },
@@ -308,9 +313,12 @@ function buildSchema(input) {
    one, so every other note costs what it did before. The checks in
    checkAnswer accept them either way. */
 const COPYING = /\b(cop(y|ies|ied|ying)|repeat\w*|pattern|duplicate\w*|same (duties|duty|shifts?|rota|roster|week|as))\b|\bgive\b[^.]{0,40}\bduties\b/i;
+/* The same for naming non-official days and choosing the weekly ones. */
+const NONOFF = /non[- ]?official|holiday|weekend|\bnamed?\b|\beid\b|national day/i;
 
 function buildPrompt(input, today) {
   const copying = COPYING.test(input.text || '');
+  const nonOff = NONOFF.test(input.text || '');
   const system = [
     'You are Ini, the rota assistant in Easy Duty Rota, a duty roster app used by hospital',
     'wards and other workplaces. You read the manager\'s note and turn it into actions. You',
@@ -357,6 +365,11 @@ function buildPrompt(input, today) {
     ] : []),
     '- set_non_official: mark days as non-official (public holidays and similar, which',
     '  count for payment), or unmark them with nonOfficial false.',
+    ...(nonOff ? [
+      '  name: the day\'s name when the note gives one ("Eid holiday"), else null.',
+      '- set_weekly_non_official: weekdays non-official every week, all year: the full new',
+      '  list (0 Sunday ... 6 Saturday). "Our weekend is Friday and Saturday" -> [5,6].',
+    ] : []),
     '- set_shifts: a standing Smart Roster setting: the only shifts this person may be',
     '  given. It needs no dates and no number. Worked examples, each set_shifts alone:',
     '  "Ana gets all morning duty" -> ["morning"]; "Ana only does mornings" -> ["morning"];',
@@ -439,6 +452,7 @@ function buildPrompt(input, today) {
       '{"type":"repeat_pattern","staff":"s1","codes":["M","","N"],"start":"<date>","end":"<date>","replace":false}',
     ] : []),
     '{"type":"set_non_official","start":"<date>","end":"<date>","nonOfficial":true}',
+    ...(nonOff ? ['{"type":"set_weekly_non_official","days":[5,6]}'] : []),
     '{"type":"set_shifts","staff":"s1","shifts":["night"]}',
     '{"type":"set_offs_per_week","min":2,"max":null}',
     '{"type":"set_senior_cover","cover":[{"shift":"night","count":2}]}',
@@ -501,7 +515,7 @@ function buildPrompt(input, today) {
     `Today's date: ${today}`,
     `Planning period: ${input.from} to ${input.to}`,
     `Shifts this ward runs: ${input.shifts.join(', ')}`,
-    `Every Friday is already non-official: ${input.fridayRule ? 'yes' : 'no'}`,
+    `Non-official every week: ${input.weekly.length ? input.weekly.map((n) => WEEKDAY_NAMES[n]).join(', ') : 'none'}`,
     `This ward's word for a senior (the person in charge of a shift): ${input.seniorTerm}`,
     `Leave types: ${input.leaveTypes.join(', ')}`,
     '',
@@ -735,7 +749,14 @@ function checkAnswer(answer, input, today) {
       }
       case 'set_non_official': {
         if (!okRange(raw.start, raw.end) || typeof raw.nonOfficial !== 'boolean') { note('A non-official day had dates that did not make sense, so it was left out.'); break; }
-        actions.push({ type: 'set_non_official', start: raw.start, end: raw.end, nonOfficial: raw.nonOfficial });
+        const name = raw.nonOfficial && typeof raw.name === 'string' ? raw.name.trim().slice(0, 60) : '';
+        actions.push({ type: 'set_non_official', start: raw.start, end: raw.end, nonOfficial: raw.nonOfficial, ...(name ? { name } : {}) });
+        break;
+      }
+      case 'set_weekly_non_official': {
+        const days = Array.isArray(raw.days) ? raw.days : null;
+        if (!days || days.length > 7 || !days.every((n) => Number.isInteger(n) && n >= 0 && n <= 6)) { note('The weekly non-official days did not make sense, so they were left out.'); break; }
+        actions.push({ type: 'set_weekly_non_official', days: [...new Set(days)].sort((x, y) => x - y) });
         break;
       }
       case 'set_shifts': {
