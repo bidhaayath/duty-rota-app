@@ -553,3 +553,9 @@ describe("leave date ranges", () => {
   ])("%j", (text, year, want) => expect(parseLeaveRange(text, year)).toEqual(want));
   test.each(["", "soon", "31 Feb – 2 Mar", "5 Dec – 1 Dec 2026"])("not a range: %j", (t) => expect(parseLeaveRange(t, 2026)).toBeNull());
 });
+
+test("a named non-official day in the export's header reads back with its name", () => {
+  expect(parseDayHeader("Thu\n14 Jan\nStaff day")).toMatchObject({ day: 14, month: 1, weekday: 4, nonOff: true, name: "Staff day" });
+  expect(parseDayHeader("Fri\n8 Jan\nNON-OFFICIAL")).toMatchObject({ day: 8, nonOff: true });
+  expect(parseDayHeader("M\n07:30-15:30\nRestaurant")).toBeNull();
+});

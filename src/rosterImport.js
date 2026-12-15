@@ -221,6 +221,14 @@ export const parseDayHeader = (raw) => {
   if ((m = rest.match(/^(\d{1,2})(?:st|nd|rd|th)?[ -]([a-z]{3,9})\.?(?:[ -](\d{2,4}))?$/i)) && monthOf(m[2])) return out(+m[1], monthOf(m[2]), m[3] ? +m[3] : 0);
   if ((m = rest.match(/^([a-z]{3,9})\.? (\d{1,2})(?:st|nd|rd|th)?(?: (\d{4}))?$/i)) && monthOf(m[1])) return out(+m[2], monthOf(m[1]), m[3] ? +m[3] : 0);
   if ((m = rest.match(/^(\d{1,2})(?:st|nd|rd|th)?$/))) return out(+m[1], 0, 0, wd < 0);
+  /* Easy Duty Rota's own export writes a named non-official day's name
+     where "NON-OFFICIAL" would go: "Thu\n14 Jan\nStaff day". Read the
+     date from the first two lines; the rest is the day's name. */
+  const lines = String(raw || "").split("\n").map(clean).filter(Boolean);
+  if (lines.length >= 3) {
+    const head = parseDayHeader(lines.slice(0, 2).join("\n"));
+    if (head && !head.bare) return { ...head, nonOff: true, name: lines.slice(2).join(" ").slice(0, 60) };
+  }
   return null;
 };
 
@@ -528,7 +536,7 @@ const readSheetGrid = (sheet, header, staffSheet, opts = {}) => {
     const real = new Date(yy, mm - 1, dd);
     if (real.getMonth() !== mm - 1) return;                 // "31 Nov" — skip it
     if (h.weekday >= 0 && real.getDay() !== h.weekday) mismatches += 1;
-    days.push({ date, col: c, nonOff: !!h.nonOff });
+    days.push({ date, col: c, nonOff: !!h.nonOff, ...(h.name ? { name: h.name } : {}) });
   });
 
   /* Dates dragged across with Excel's fill handle can count the YEAR up
@@ -1257,8 +1265,10 @@ export const applyImport = (d, grid, plan, choices, opts = {}) => {
   if (!d.eveningEnabled && wroteEvening) { d.eveningEnabled = true; report.eveningOn = true; }
 
   /* Non-official days the file marks that the department doesn't have yet. */
-  grid.days.forEach(({ date, nonOff }) => {
+  grid.days.forEach(({ date, nonOff, name }) => {
     if (nonOff && !isNonOff(d, date)) { d.nonOfficial.push(date); report.nonOfficialAdded += 1; }
+    // A day's name from the file ("Staff day"), unless the department already named it.
+    if (nonOff && name && !(d.nonOfficialNames || {})[date]) d.nonOfficialNames = { ...(d.nonOfficialNames || {}), [date]: name };
   });
 
   return { data: d, report };
