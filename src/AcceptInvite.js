@@ -106,7 +106,7 @@ export default function AcceptInvite({ token, onDone }) {
         <p style={para}>
           {result.already
             ? "This invitation was already accepted with your account. Everything is set up."
-            : "Your access is set up. You'll find it under My Membership on your dashboard, with your duties on the calendar."}
+            : "Your access is set up. You'll find it on Home under Your shared departments, with your duties on the calendar."}
         </p>
         <button style={primaryBtn} onClick={onDone}>Go to my dashboard</button>
       </>);

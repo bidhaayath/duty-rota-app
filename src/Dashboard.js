@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { Users, ChevronLeft, ChevronRight, Plus, User, X, ArrowLeftRight } from "lucide-react";
+import { Users, ChevronLeft, ChevronRight, Plus, User, X, ArrowLeftRight, HelpCircle } from "lucide-react";
 import supabase from "./supabaseClient";
 import YourAccount from "./YourAccount";
 import { ownedByMe } from "./deptAllowance";
@@ -847,6 +847,7 @@ export default function Dashboard({
           on every screen size — the side menu's Your account opens the first. */}
       <section aria-label="Your account" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
         <button type="button" onClick={() => setScreen("account")} style={pillBtn}><User size={15} /> Your account</button>
+        {onScreen && <button type="button" onClick={() => onScreen("help")} style={pillBtn}><HelpCircle size={15} /> Help</button>}
       </section>
     </div>
   );

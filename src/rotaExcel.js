@@ -62,7 +62,8 @@ const safeFileName = (s) =>
  *                 days, in order; key is designation/contact/email/recc
  *   rows        [{ num, name, designation, contact, email, recc,
  *                  cells, totals, nonOfficialDuty }]
- *                 cells: [{ span, text, sub, post, second, secondPost, brk, bg, fg, muted }]
+ *                 cells: [{ span, text, sub, post, second, secondPost, brk, bg, bg2, fg, muted }]
+ *                   bg2: the second duty's colour on a split day, "" when none
  *                   brk: "☕ 12:00–13:00", "" when none; drawn last, in its own colour
  *                   ex: "👤" (staff asked) | "💼" (manager) | "" — a changed duty; exNote says what it was
  *                   note: the cell's note; note and exNote become the cell's Excel comment
@@ -197,12 +198,15 @@ export async function exportRotaToExcel(model) {
       if (seg.text) lines.push(seg.text);
       if (seg.sub) lines.push(seg.sub);
       if (seg.post) lines.push(seg.post);
-      if (seg.second) lines.push(seg.second);
-      if (seg.secondPost) lines.push(seg.secondPost);
+      // The first duty's lines (its break comes right after them); the rest is the second duty.
+      const firstCount = lines.length + (seg.brk ? 1 : 0);
+      const secondLines = [seg.second, seg.secondPost].filter(Boolean);
       const font = {
         bold: !seg.muted, size: 10,
         italic: !!seg.muted,
-        color: { argb: argb(seg.fg, "FF142B33") },
+        // A two-duty cell always has dark text: it reads on both colours, and
+        // where the two-tone fill doesn't show (Google Sheets) it isn't white on white.
+        color: { argb: seg.bg2 && seg.bg2 !== seg.bg ? "FF142B33" : argb(seg.fg, "FF142B33") },
       };
       if (seg.brk || seg.ex) {
         /* Excel cannot shade one line of a cell, so the break gets its own
@@ -219,18 +223,33 @@ export async function exportRotaToExcel(model) {
           if (seg.ex) runs.push({ text: ` ${seg.ex}`, font: exFont });
         }
         if (rest.length) runs.push({ text: "\n" + rest.join("\n"), font });
+        // The break belongs to the first duty, so it sits under it, above a second duty.
         if (seg.brk) runs.push({ text: (runs.length ? "\n" : "") + seg.brk, font: brkFont });
+        // Same text colour as the first duty: a two-tone fill doesn't show in
+        // Google Sheets, so white text there would vanish.
+        if (secondLines.length) runs.push({ text: "\n" + secondLines.join("\n"), font });
         cell.value = { richText: runs };
       } else {
-        cell.value = lines.join("\n");
+        cell.value = [...lines, ...secondLines].join("\n");
       }
+      lines.push(...secondLines);
       /* Hovering the cell in Excel shows its note and, for a changed duty,
          what it was. Excel marks such a cell with a small red corner. */
       const comment = [seg.note ? `Note: ${seg.note}` : "", seg.exNote || ""].filter(Boolean).join("\n");
       if (comment) cell.note = comment;
       cell.alignment = { horizontal: "center", vertical: "middle", wrapText: lines.length > 1 || !!seg.brk };
       cell.font = font;
-      if (seg.bg) cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: argb(seg.bg) } };
+      /* A split day: the first duty's colour on top, the second's below, as on
+         the rota. A cell has one fill, so this is a two-stop gradient with a
+         hard edge in the middle. */
+      if (seg.bg && seg.bg2 && seg.bg2 !== seg.bg) {
+        /* The edge goes where the second duty starts: after the first duty's
+           lines, as a share of all the cell's lines. */
+        const a = { argb: argb(seg.bg) }, b = { argb: argb(seg.bg2) };
+        const cut = Math.min(0.8, Math.max(0.3, firstCount / Math.max(1, firstCount + secondLines.length)));
+        cell.fill = { type: "gradient", gradient: "angle", degree: 90,
+          stops: [{ position: 0, color: a }, { position: cut, color: a }, { position: cut, color: b }, { position: 1, color: b }] };
+      } else if (seg.bg) cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: argb(seg.bg) } };
       for (let k = 0; k < span; k++) row.getCell(col + k).border = BORDER;
       col += span;
     });
